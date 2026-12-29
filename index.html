@@ -4753,7 +4753,7 @@ const tier=id=>typeof id==='number'?num(listOf(me,theme)[id]):ctier(me.c.find(c=
 const by=id=>typeof id==='number'?P[id]:custom().find(p=>p.id===id);
 const clean=d=>({n:String(d?.n??'').slice(0,24),t:/^[0-9a-z]{1000,1500}$/.test(d?.t)?d.t.padEnd(N,'0'):'0'.repeat(N),c:Array.isArray(d?.c)?d.c.slice(0,300).map(c=>({k:String(c?.k??''),n:String(c?.n??'').slice(0,60),a:String(c?.a??'').slice(0,60),g:GEN.includes(c?.g)?c.g:GEN[0],t:Math.min(35,Math.max(0,c?.t|0)),th:Object.fromEntries(['v','s','w','h','p','m','f'].map(k=>[k,Math.min(35,Math.max(0,c?.th?.[k]|0))]))})):[],u:+d?.u||0,cats:cleanCats(d?.cats),th:Object.fromEntries(['v','s','w','h','p','m','f'].filter(k=>/^[0-9a-z]{1500}$/.test(d?.th?.[k])).map(k=>[k,d.th[k]]))});
 function put(ids,t){hist.push(JSON.stringify([me.t,me.c,me.th,me.cats]));if(hist.length>60)hist.shift();const a=listOf(me,theme).split('');me.c=me.c.map(c=>ids.includes('c'+c.k)?(theme?{...c,th:{...c.th,[theme]:t}}:{...c,t}):c);for(const i of ids)if(typeof i==='number')a[i]=t.toString(36);if(theme)me.th={...me.th,[theme]:a.join('')};else me.t=a.join('');changed()}
-/*tl-slots*/window.__tl={etat:()=>({theme,nom:THEMES[theme],t:listOf(me,theme),cats:me.cats?.[theme]||null,vue:cats(),c:Object.fromEntries(me.c.map(c=>[c.k,ctier(c)]))}),charge(s){if(!(s.theme in THEMES))return;setTheme(s.theme);if(theme)me.th={...me.th,[theme]:s.t};else me.t=s.t;const q={...me.cats};const n=cleanCats({[theme]:s.cats})[theme];if(n)q[theme]=n;else delete q[theme];me.cats=q;me.c=me.c.map(c=>{const v=s.c?.[c.k]||0;return theme?{...c,th:{...c.th,[theme]:v}}:{...c,t:v}});hist=[];changed()}};/*fin-tl-slots*/function changed(){me.u=Date.now();ls.set('tl1000',{...me,uid});dirty=true;push();render()}
+/*tl-slots*/window.__tl={rang:id=>tier(id),met(id,t){sel.delete(id);put([id],t)},etat:()=>({theme,nom:THEMES[theme],t:listOf(me,theme),cats:me.cats?.[theme]||null,vue:cats(),c:Object.fromEntries(me.c.map(c=>[c.k,ctier(c)]))}),charge(s){if(!(s.theme in THEMES))return;setTheme(s.theme);if(theme)me.th={...me.th,[theme]:s.t};else me.t=s.t;const q={...me.cats};const n=cleanCats({[theme]:s.cats})[theme];if(n)q[theme]=n;else delete q[theme];me.cats=q;me.c=me.c.map(c=>{const v=s.c?.[c.k]||0;return theme?{...c,th:{...c.th,[theme]:v}}:{...c,t:v}});hist=[];changed()}};/*fin-tl-slots*/function changed(){me.u=Date.now();ls.set('tl1000',{...me,uid});dirty=true;push();render()}
 async function push(){if(!db||!uid||!answered||saving||!dirty||refused)return;saving=true;dirty=false;try{await db.doc('lists/'+uid).set({n:me.n,t:me.t,c:me.c,u:me.u,th:me.th||{},cats:me.cats||{}})}catch(e){refused=true;syncMsg()}saving=false;if(dirty)setTimeout(push,700)}
 
 /* --- images de la personne, gardées dans ce navigateur (IndexedDB) --- */
@@ -5111,7 +5111,7 @@ html[data-amb] .tier>button.del{width:30px;height:30px;font-size:20px}
 [/^À classer/,'📥'],[/^Tous$/,'🌍'],[/^Connus/,'📣'],[/^Mes ajouts/,'➕'],[/^Toutes les images/,'🖼️'],[/^Images manquantes/,'🚫'],[/^Images présentes/,'✅'],[/^Dans /,'🔢']];
 const deja=/^\s*(\p{Extended_Pictographic}|[★☆◀▶✕×])/u;
 function pose(){for(const e of document.querySelectorAll('h1,h2,h3,summary,label,option,button,a.btn')){
-  if(e.matches('header h1')||e.closest('.card,.mini,.tier,#sheet,.tb,#pep,#bt,#tl-slots')||e.querySelector(':scope>img'))continue;
+  if(e.matches('header h1')||e.closest('.card,.mini,.tier,#sheet,.tb,#pep,#bt,#tl-slots,#rang-rapide')||e.querySelector(':scope>img'))continue;
   const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let t;while((t=w.nextNode())&&!t.data.trim());
   if(!t||deja.test(t.data))continue;
   const txt=t.data.trim(),anime=e.tagName==='OPTION'&&/anime/i.test(e.parentElement.id+' '+e.parentElement.options[0]?.text);
@@ -6429,6 +6429,47 @@ for(let i=0;i<6;i++){const l=document.createElement('i');
     t=t2;c=c2;l.style.transform=t;l.style.color=c;setTimeout(va,d)};
   setTimeout(va,50)}
 document.body.prepend(f)})();
+</script><script>/* Clic droit sur une carte : des ronds de catégories, posés sur la carte elle-même */
+(()=>{
+const css=document.createElement('style');css.textContent=`
+#rang-rapide{position:fixed;z-index:60;box-sizing:border-box;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:8px;padding:8px;overflow:auto;border-radius:18px;background:#141318e0;box-shadow:0 14px 40px #000b;animation:rgin .14s ease-out}
+html[data-amb] #rang-rapide button,#rang-rapide button{width:var(--s);height:var(--s);min-width:0;min-height:0;padding:0;flex:none;border-radius:50%;border:2px solid #fff9;background:var(--c);color:#14121a;font:400 calc(var(--s)*var(--f))/1.05 "Dela Gothic One","Arial Black",sans-serif;cursor:pointer;overflow:hidden;overflow-wrap:anywhere;box-shadow:0 0 12px var(--c)}
+#rang-rapide button:hover,#rang-rapide button:focus-visible{transform:scale(1.14);border-color:#fff}
+#rang-rapide button.on{border:4px solid #fff}
+#rang-rapide .fini{width:var(--g);height:var(--g);display:flex;align-items:center;justify-content:center;text-align:center;border-radius:50%;background:var(--c);color:#14121a;border:4px solid #fff;box-shadow:0 0 30px var(--c);font:400 calc(var(--g)*var(--f))/1.05 "Dela Gothic One","Arial Black",sans-serif;overflow-wrap:anywhere;animation:rgpop .25s cubic-bezier(.2,1.8,.4,1)}
+.rg-badge{position:absolute;top:6px;right:6px;z-index:3;width:38px;height:38px;display:flex;align-items:center;justify-content:center;text-align:center;border-radius:50%;border:2px solid #fff;background:var(--c);color:#14121a;font:400 var(--t)/1.05 "Dela Gothic One","Arial Black",sans-serif;font-style:normal;overflow:hidden;overflow-wrap:anywhere;box-shadow:0 0 12px var(--c);pointer-events:none}
+#pool .card{position:relative}
+@keyframes rgin{from{opacity:0;transform:scale(.92)}}@keyframes rgpop{from{transform:scale(.3)}}`;
+document.head.append(css);
+/* plus le nom est long, plus l'écriture est petite */
+const taille=n=>n.length<=2?.42:n.length<=4?.28:n.length<=7?.2:.16;
+let boite=null,sur=null;
+const ferme=()=>{boite?.remove();boite=sur=null};
+const num=v=>v[0]==='c'?v:+v;
+function ouvre(carte){ferme();const T=window.__tl;if(!T?.met)return;const id=num(carte.dataset.id),actuel=T.rang(id),liste=T.etat().vue;
+  const r=carte.getBoundingClientRect(),w=Math.max(r.width,170),h=Math.max(r.height,150),n=liste.length+(actuel?1:0);
+  const col=Math.max(1,Math.ceil(Math.sqrt(n*w/h))),lig=Math.ceil(n/col),s=Math.max(34,Math.min(62,Math.floor(Math.min((w-16)/col,(h-16)/lig)-8)));
+  boite=document.createElement('div');boite.id='rang-rapide';boite.setAttribute('role','menu');boite.setAttribute('aria-label','Classer ce personnage');sur=carte;
+  boite.style.cssText=`width:${w}px;height:${h}px;left:${Math.max(4,Math.min(innerWidth-w-4,r.left+(r.width-w)/2))}px;top:${Math.max(4,Math.min(innerHeight-h-4,r.top+(r.height-h)/2))}px;--s:${s}px`;
+  const rond=(i,nom,c,titre)=>{const b=document.createElement('button');b.type='button';b.textContent=nom;b.title=titre;b.setAttribute('aria-label',titre);b.style.setProperty('--c',c);b.style.setProperty('--f',taille(nom));if(i===actuel&&i)b.className='on';
+    b.onclick=e=>{e.stopPropagation();if(!i){T.met(id,0);return ferme()}
+      const f=document.createElement('div');f.className='fini';f.textContent=nom;f.style.cssText=`--c:${c};--f:${taille(nom)};--g:${Math.round(Math.min(w,h)*.62)}px`;boite.replaceChildren(f);
+      const b0=boite;setTimeout(()=>{T.met(id,i);if(boite===b0)ferme()},450)};
+    boite.append(b)};
+  for(const c of liste)rond(c.i,c.n,c.c,'Mettre en '+c.n);
+  if(actuel)rond(0,'✕','#e9e6f5','Retirer du classement');
+  document.body.append(boite);boite.querySelector('button')?.focus({preventScroll:true})}
+document.addEventListener('contextmenu',e=>{if(boite?.contains(e.target))return e.preventDefault();
+  const c=e.target.closest?.('#v-classer [data-id]');if(!c)return ferme();e.preventDefault();c===sur?ferme():ouvre(c)},true);
+document.addEventListener('pointerdown',e=>{if(boite&&!boite.contains(e.target)&&e.button===0)ferme()},true);
+addEventListener('keydown',e=>{if(e.key==='Escape')ferme()});
+addEventListener('resize',ferme);addEventListener('scroll',e=>{if(e.target!==boite)ferme()},true);
+/* pastille de la catégorie sur les cartes déjà classées */
+function pastilles(){const T=window.__tl;if(!T?.met)return;const liste=T.etat().vue;
+  document.querySelectorAll('#pool .card[data-id]').forEach(b=>{if(b.querySelector('.rg-badge'))return;const c=liste.find(x=>x.i===T.rang(num(b.dataset.id)));if(!c||!c.i)return;
+    const p=document.createElement('i');p.className='rg-badge';p.textContent=c.n;p.style.setProperty('--c',c.c);p.style.setProperty('--t',c.n.length<=2?'18px':c.n.length<=4?'11px':'8px');b.append(p)})}
+const pool=document.getElementById('pool');if(pool){new MutationObserver(pastilles).observe(pool,{childList:true});setTimeout(pastilles,300)}
+})();
 </script><script>/* ===== Blind test : écoute un extrait, tape la réponse, le plus rapide marque le plus ===== */
 (()=>{
 const SRV='https://odgwlndkqaekwoygwvwg.supabase.co',CLE='sb_publishable_bXDashJvItZfPu_xLK4AWQ_oIIxZRR0';
