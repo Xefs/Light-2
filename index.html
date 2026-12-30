@@ -5448,6 +5448,17 @@ html #pep .zone .pupitre .chef button.or,html #pep .zone .pupitre .pret button.o
 #tension .te-carte .te-titre{display:flex;flex-direction:column;align-items:center;gap:8px}#tension .te-carte .te-titre b{font-size:clamp(16px,2.6vh,24px);font-weight:900;line-height:1.2;color:#ffc83d}
 #tension .te-carte .te-titre i{font-style:normal;font-weight:900;font-size:clamp(13px,1.8vh,16px);padding:.2em 1em;border-radius:30px;background:var(--c);color:#fff}
 #tension .te-carte .te-infos{gap:4px 14px;font-size:clamp(13px,1.9vh,17px);color:#ffffffd9;border-top:1px solid #ffffff2e;padding-top:8px;width:100%}
+
+#pep .zone .pupitre .ecoute-reg{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
+#pep .zone .pupitre .pu-info{margin:0;font-size:12px;color:#cfc9da;text-align:center}
+@media (min-width:1380px) and (min-height:600px){
+  #pep .zone .pupitre{gap:7px;padding:12px}
+  #pep .zone .pupitre .ecoute-reg{flex-direction:column;align-items:stretch;gap:6px}
+  html #pep .zone .pupitre .ecoute-reg button,html #pep .zone .pupitre .pret button,html #pep .zone .pupitre .chef button{min-height:34px}
+  html #pep .zone .pupitre .chef button.or{min-height:48px}
+  #pep .zone .pupitre .reste{padding:6px 10px}
+  #pep .zone .pupitre .ecoute-reg .choix{flex-wrap:wrap}html #pep .zone .pupitre .ecoute-reg .choix button{flex:1 1 30%;min-height:28px;padding:.2em .3em;font-size:12px}
+}
 img.ph{object-fit:cover;display:block;border-radius:50%}
 .marque{display:flex;flex-direction:column;line-height:1.1}
 #pep .top .grp .marque b{font:400 1.15em/1.2 "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}.marque small{font-size:.62em;letter-spacing:.2em;color:#cfc9da;text-transform:uppercase}
@@ -5568,11 +5579,11 @@ function lanceExtrait(url){const passe=!!audio.getAttribute('src')&&!audio.pause
   const depart=autre.volume;audio.volume=0;
   return audio.play().then(()=>{const t0=Date.now();fondu=setInterval(()=>{const x=Math.min(1,(Date.now()-t0)/FONDU);
     audio.volume=plein()*x;autre.volume=Math.min(depart,plein())*(1-x);if(x>=1)finFondu()},40)},e=>{finFondu();throw e})}
-async function joue(id,apres,pret){libere();const k=jeton;message('');
+async function joue(id,apres,pret,duree){libere();const k=jeton,D=duree||S.duree;message('');
   try{const url=await(pret||extrait(id));if(k!==jeton)return;const lecture=lanceExtrait(url);
     const fin=()=>{if(k!==jeton)return;audio.pause();pause=true;maj_lecture();apres&&apres()};
-    audio.onended=fin;audio.ontimeupdate=()=>{const b=$('.cs.ici .temps');if(b)b.style.width=Math.min(100,audio.currentTime/S.duree*100)+'%';
-      const c=$('.solo .chrono');if(c){const reste=Math.max(0,S.duree-audio.currentTime);c.firstElementChild.style.width=reste/S.duree*100+'%';c.lastElementChild.textContent='⏳ '+Math.ceil(reste)+' s'}if(audio.currentTime>=S.duree){audio.ontimeupdate=null;fin()}};
+    audio.onended=fin;audio.ontimeupdate=()=>{const b=$('.cs.ici .temps');if(b)b.style.width=Math.min(100,audio.currentTime/D*100)+'%';
+      const c=$('.solo .chrono');if(c){const reste=Math.max(0,D-audio.currentTime);c.firstElementChild.style.width=reste/D*100+'%';c.lastElementChild.textContent='⏳ '+Math.ceil(reste)+' s'}if(audio.currentTime>=D){audio.ontimeupdate=null;fin()}};
     pause=false;maj_lecture();await lecture}
   catch(e){if(k===jeton){stop();pause=true;maj_lecture();message('Extrait indisponible : vérifie ta connexion, puis clique à nouveau.')}}}
 const message=t=>{const m=$('.msg');if(m)m.textContent=t};
@@ -5673,7 +5684,7 @@ function jeu(){stop();ecran='jeu';const g=groupes[i];votes={};ici=-1;pause=true;
    <div class="pu-duo"><button data-a="replay" title="Réécouter (R)">⏮ Réécouter</button><button data-a="pause" title="Pause (P)">▶ Lire</button></div>
    <div class="pu-duo">${tri==='an'?`<button data-a="prec" ${i?'':'disabled'}>← ${i?groupes[i-1].titre:''}</button><button data-a="proch" ${i<groupes.length-1?'':'disabled'}>${i<groupes.length-1?groupes[i+1].titre:''} →</button>`:`<button data-a="nouveau">${suite()}</button>`}</div>
    ${pages()>1?`<div class="pu-duo"><button data-a="page-" ${page?'':'disabled'} title="10 musiques d'avant">⏪ ${page+1}/${pages()}</button><button data-a="page+" ${page<pages()-1?'':'disabled'} title="10 musiques suivantes">10 de plus ⏩</button></div>`:''}
-   <p class="pu-t">⏱️ Durée</p><span class="choix">${opt(8,'8 s')}${opt(15,'15 s')}${opt(30,'30 s')}</span>
+   <p class="pu-t">⏱️ Durée</p><span class="choix">${opt(5,'5 s')}${opt(10,'10 s')}${opt(15,'15 s')}${opt(20,'20 s')}${opt(30,'30 s')}</span>
    <button data-a="rapide" class="pu-inter ${S.rapide?'or':''}">⚡ Mode rapide<i></i></button>${reglage()}</div></main>
   <aside class="cote"><div class="volets"><button data-vsolo="gardees">⭐ Gardées</button><button data-vsolo="regles">❓ Règles</button></div><div class="volet v-gardees"></div>
   <div class="volet v-regles v-aide"><div class="regle r1"><i>🙈</i><div><b>À l'aveugle</b><p>Lance les musiques une par une, sans voir leur nom.</p></div></div><div class="regle r2"><i>❤️</i><div><b>Garde</b><p>Clique sur le cœur des musiques qui te plaisent.</p></div></div><div class="regle r5"><i>🏅</i><div><b>Palmarès</b><p>Retrouve toutes tes musiques gardées en haut.</p></div></div><div class="touches"><span><kbd>Espace</kbd> suivante</span><span><kbd>P</kbd> pause</span><span><kbd>R</kbd> réécouter</span></div></div></aside></div>`);
@@ -5868,7 +5879,7 @@ const TRADUIT={'Invalid login credentials':'E-mail ou mot de passe incorrect.','
 const dire=e=>message(TRADUIT[e.message]||(/at least 6/.test(e.message)?'Mot de passe : 6 caractères minimum.':e.message));
 async function appel(nom,args){const c=await client(),{data,error}=await c.rpc(nom,args);if(error)throw new Error(error.message);return data}
 const multiOuvert=()=>dlg.open&&(ecran==='m-salon');
-function arrete(){annuleTension();clearInterval(boucle);clearInterval(tic);boucle=tic=0;if(canal&&sb){sb.removeChannel(canal);canal=null}}
+function arrete(){annuleTension();clearTimeout(enchaine2);clearInterval(boucle);clearInterval(tic);boucle=tic=0;if(canal&&sb){sb.removeChannel(canal);canal=null}}
 dlg.addEventListener('close',arrete);
 
 /* --- compte, profil, amis --- */
@@ -5905,10 +5916,11 @@ async function amis(){try{const l=await appel('amis_liste');await chargePhotos(l
 /* --- le salon : attente, choix, révélation, scores --- */
 function ouvreSalon(code){arrete();stop();ecran='m-salon';signature='';vuPiste=-1;salon=null;S.salon=code;sauve();
   montre(`${barre('👥 Salon '+esc(code),'accueil')}<div class="multi"><p class="msg">Connexion au salon…</p></div>`);
-  traits=[];chatDe(code);canal=sb.channel('salon:'+code).on('broadcast',{event:'chat'},m=>chatRecu(m.payload)).on('broadcast',{event:'maj'},()=>rafraichit())
+  E=netE(S.salonEcoute);dejaRevele='';traits=[];chatDe(code);canal=sb.channel('salon:'+code).on('broadcast',{event:'chat'},m=>chatRecu(m.payload)).on('broadcast',{event:'maj'},()=>rafraichit())
     .on('broadcast',{event:'trait'},m=>recoit(m.payload)).on('broadcast',{event:'annule'},m=>{traits=traits.filter(t=>t.i!==m.payload.i);redessine()})
     .on('broadcast',{event:'efface'},m=>{traits=m.payload.par?traits.filter(t=>t.par!==m.payload.par):[];redessine()})
-    .on('broadcast',{event:'demande'},()=>{if(jeSuisHote()&&traits.length)envoi('tout',{traits:traits.slice(-150)})})
+    .on('broadcast',{event:'ecoute'},m=>{if(!salon||jeSuisHote())return;const d=E.d;E=netE(m.payload);affiche_salon();if(d!==E.d&&joueeSalon>=0)ecouteCarte(joueeSalon)})
+    .on('broadcast',{event:'demande'},()=>{if(jeSuisHote())envoi('ecoute',E);if(jeSuisHote()&&traits.length)envoi('tout',{traits:traits.slice(-150)})})
     .on('broadcast',{event:'tout'},m=>{for(const t of m.payload.traits||[])if(!traits.some(x=>x.i===t.i))recoit(t)})
     .subscribe(etatCanal=>{if(etatCanal==='SUBSCRIBED')envoi('demande',{})});
   boucle=setInterval(rafraichit,1500);tic=setInterval(chrono,250);rafraichit()}
@@ -5932,7 +5944,7 @@ function squelette(){const s=salon.salon,code=s.code;
   const titre=s.phase==='lobby'?'EN ATTENTE DES JOUEURS':s.phase==='choix'?`MANCHE ${s.manche} / ${s.manches} · CHOISIS À L'AVEUGLE`:`MANCHE ${s.manche} / ${s.manches} · RÉVÉLATION`;
   const zone=s.phase==='lobby'?`<div class="code">${esc(code)}</div><p class="sous">Donne ce code à tes amis pour qu'ils te rejoignent.</p><section class="bloc reglage-partie"><h2>⚙️ Réglages de la partie</h2><div class="regles"></div><div class="depart"></div></section>`
     :(s.phase==='choix'?'<div class="chrono"><i></i><span></span></div>':'<div class="banniere"></div>')+'<div class="mcartes"></div>';
-  return `${barre('👥 Salon','accueil',extra)}<div class="table"><main class="zone"><div class="pan-an"><small>${titre}</small></div>${zone}<p class="msg"></p>${s.phase==='lobby'?'':'<div class="pupitre" role="group" aria-label="Commandes de la partie"><p class="pu-t">👥 La partie</p><span class="reste"></span><span class="pret"></span><span class="chef"></span>'+reglage()+'</div>'}</main>
+  return `${barre('👥 Salon','accueil',extra)}<div class="table"><main class="zone"><div class="pan-an"><small>${titre}</small></div>${zone}<p class="msg"></p>${s.phase==='lobby'?'':'<div class="pupitre" role="group" aria-label="Commandes de la partie"><p class="pu-t">👥 La partie</p><span class="reste"></span><span class="pret"></span><span class="chef"></span><span class="ecoute-reg"></span>'+reglage()+'</div>'}</main>
   <aside class="cote"><div class="volets"><button data-volet="scores">🏆 Scores</button><button data-volet="manches">📜 Manches</button><button data-volet="regles">❓ Règles</button></div><div class="volet v-scores"></div><div class="volet v-manches"></div>
   <div class="volet v-regles"><div class="regle r1"><i>🙈</i><div><b>À l'aveugle</b><p>Les 10 musiques sont choisies sans les écouter.</p></div></div><div class="regle r2"><i>👍</i><div><b>Choisis</b><p>Une carte prise n'est plus libre pour les autres. Puis « Je suis prêt ».</p></div></div><div class="regle r3"><i>🔄</i><div><b>Révélation</b><p>L'hôte 👑 retourne les cartes une par une.</p></div></div><div class="regle r4"><i>🎯</i><div><b>Les points</b><p>L'hôte donne jusqu'à 1 point par choix, dans le classement.</p></div></div><div class="regle r5"><i>❤️</i><div><b>Coup de cœur</b><p>Il montre à l'hôte ta musique préférée.</p></div></div><div class="touches"><span><kbd>1-0</kbd> choisir</span><span><kbd>Entrée</kbd> prêt</span><span><kbd>Espace</kbd> suivante (hôte)</span><span><kbd>D</kbd> dessiner</span></div></div>
   <div class="outils" hidden></div></aside></div>`}
@@ -5964,18 +5976,19 @@ function affiche_salon(){const s=salon.salon,etape=s.phase==='choix'||s.phase===
   attribution();cote();
   /* nouvelle carte retournée : montée en tension si quelqu'un l'avait choisie */
   if(etape!=='table')annuleTension();
-  else if(s.piste_n!==vuPiste&&vuPiste>=0&&s.piste>=0){if(tension(s.piste))vuPiste=s.piste_n}
+  else if(s.piste_n!==vuPiste&&vuPiste>=0&&s.piste>=0&&dejaRevele!==s.code+s.manche+':'+s.piste){dejaRevele=s.code+s.manche+':'+s.piste;if(E.reveal&&tension(s.piste))vuPiste=s.piste_n}
   if(s.phase==='lobby'){
     const sel=(n,titre,vals)=>`<div class="reg reg-${n}"><span>${titre}</span><select data-regle="${n}" hidden>${vals.map(([v,t])=>`<option value="${v}" ${String(s[n])===String(v)?'selected':''}>${t}</option>`).join('')}</select><div class="puces">${vals.map(([v,t])=>`<button type="button" data-puce="${v}" class="${String(s[n])===String(v)?'on':''}" aria-pressed="${String(s[n])===String(v)}" ${hote?'':'disabled'}>${t}</button>`).join('')}</div></div>`;
     pose('.regles',sel('mode','Musiques',Object.entries(MODES).map(([k,v])=>[k,v[0]+' '+v[1]]))+sel('manches','Manches',[1,2,3,5,7,10].map(v=>[v,v]))+sel('duree','Temps pour choisir',[[30,'30 s'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])+sel('maxi','Choix par joueur',[1,2,3,4,5].map(v=>[v,v])));
     pose('.depart',hote?`<button class="or grand" data-m="lancer">🚀 Lancer la partie (${salon.joueurs.length} joueur${salon.joueurs.length>1?'s':''})</button>`:'<p class="sous">L\'hôte 👑 lance la partie.</p>')}
   else if(s.phase==='choix'){const miens=salon.choix.filter(c=>c.id===salon.moi);
     dessine_cartes(miens);pose('.reste',`Choix <b>${miens.length}/${s.maxi}</b>`);
+    pose('.ecoute-reg','');
     pose('.pret',`<button data-m="hasard" ${S.hasard===cleManche()?'disabled':''} title="Une seule fois par manche">🎲 Choix au hasard</button><button data-m="vider" ${miens.length?'':'disabled'}>🧹 Tout enlever</button><button class="${moi.pret?'':'or'}" data-m="pret">${moi.pret?'✅ Prêt (annuler)':'👍 Je suis prêt'}</button>`);
     pose('.chef',hote?'<button data-m="fermer">⏭️ Arrêter le chrono</button>':'')}
   else{dessine_cartes(salon.choix);banniere();
     pose('.reste',`Cartes <b>${s.reveles.length}/${s.cartes.length}</b>`);
-    pose('.pret','<button data-m="silence">⏹ Couper la musique</button>');
+    pose('.pret','<button data-m="silence">⏹ Couper la musique</button>');pose('.ecoute-reg',s.phase==='fin'?'':panneauEcoute());
     pose('.chef',!hote?(s.phase==='fin'?'':`<span class="sous">L'hôte 👑 mène la danse</span>`):s.phase==='fin'?'<button class="or" data-m="rejouer">🔁 Rejouer avec ce groupe</button>':s.phase==='points'?'<button class="or" data-m="donner">✅ Valider les points</button>':s.phase==='scores'?'<button class="or" data-m="lancer">➡️ Manche suivante</button>':'<button class="or" data-m="suivante">🔄 Retourner la suivante</button>')}
   /* la musique de la carte retournée se joue chez tout le monde */
   if(s.piste_n!==vuPiste){vuPiste=s.piste_n;if(s.piste>=0&&etape==='table')ecouteCarte(s.piste)}}
@@ -6000,9 +6013,25 @@ function dessine_cartes(choix){const s=salon.salon,b=$('.mcartes'),rev=s.phase!=
         (rev?'':`<button class="coeur ${mien?.coeur?'on':''}" data-coeur="${k}" title="Ton coup de cœur" aria-label="Coup de cœur">❤️</button>`);
     if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}
     el.classList.toggle('pris',!!mien);el.classList.toggle('autre',!!autre);el.classList.toggle('vue',vue);el.classList.toggle('ici',joueeSalon===k)})}
-function ecouteCarte(k){if(!salon||!+salon.salon.cartes[k])return;joue(+salon.salon.cartes[k],()=>{joueeSalon=-1;marque()});joueeSalon=k;marque()}
+const ECO={d:30,auto:false,boucle:false,ordre:'ordre',reveal:true};
+const netE=x=>{const v=x||{},o={...ECO};if([5,10,15,20,30].includes(+v.d))o.d=+v.d;for(const k of ['auto','boucle','reveal'])if(typeof v[k]==='boolean')o[k]=v[k];if(['ordre','hasard','choisies'].includes(v.ordre))o.ordre=v.ordre;return o};
+let E=netE(),enchaine2=0,dejaRevele='';
+/* quand l'extrait d'une carte se termine : on enchaîne, on le repasse, ou on s'arrête */
+function finEcoute(k){joueeSalon=-1;marque();if(!salon||salon.salon.phase!=='reveal')return;
+  if(E.auto&&jeSuisHote())enchaine2=setTimeout(()=>{if(multiOuvert()&&E.auto&&salon?.salon.phase==='reveal')suivante()},1200);
+  else if(E.boucle&&!E.auto)enchaine2=setTimeout(()=>{if(multiOuvert()&&E.boucle)ecouteCarte(k)},600)}
+function ecouteCarte(k){clearTimeout(enchaine2);if(!salon||!+salon.salon.cartes[k])return;joue(+salon.salon.cartes[k],()=>finEcoute(k),null,E.d);joueeSalon=k;marque()}
+function choisitEcoute(cle,v){if(!jeSuisHote())return;const neuf={...E};neuf[cle]=cle==='d'?+v:cle==='ordre'?v:!E[cle];if(cle==='auto'&&neuf.auto)neuf.boucle=false;if(cle==='boucle'&&neuf.boucle)neuf.auto=false;
+  E=netE(neuf);S.salonEcoute=E;sauve();envoi('ecoute',E);clearTimeout(enchaine2);affiche_salon();
+  if(cle==='d'&&joueeSalon>=0)ecouteCarte(joueeSalon);if(cle==='auto'&&E.auto&&joueeSalon<0)suivante()}
+function panneauEcoute(){const s=salon.salon;if(!jeSuisHote())return `<p class="pu-info">⏱️ Extraits de ${E.d} s${E.auto?' · défilement automatique':E.boucle?' · en boucle':''}</p>`;
+  const seg=(cle,l)=>`<span class="choix">${l.map(([v,n])=>`<button data-eco="${cle}" data-v="${v}" class="${E[cle]==v?'on':''}">${n}</button>`).join('')}</span>`;
+  const inter=(cle,n)=>`<button data-eco="${cle}" class="pu-inter ${E[cle]?'or':''}" role="switch" aria-checked="${E[cle]}">${n}<i></i></button>`;
+  return `${s.piste>=0?'<button data-m="repasse">⏮ Rejouer pour tous</button>':''}<p class="pu-t">⏱️ Durée de l'extrait</p>${seg('d',[[5,'5 s'],[10,'10 s'],[15,'15 s'],[20,'20 s'],[30,'30 s']])}
+   <p class="pu-t">🔀 Ordre des cartes</p>${seg('ordre',[['ordre','1 → 10'],['hasard','Hasard'],['choisies','Choisies']])}
+   ${inter('auto','▶▶ Défilement auto')}${inter('boucle','🔁 En boucle')}${inter('reveal','✨ Grand reveal')}`}
 function marque(){dlg.querySelectorAll('.mc').forEach(e=>{e.classList.toggle('ici',+e.dataset.mc===joueeSalon)})}
-function coupe(){stop();joueeSalon=-1;marque()}
+function coupe(){clearTimeout(enchaine2);stop();joueeSalon=-1;marque()}
 async function enChaine(liste){try{for(const [carte,coeur] of liste)await appel('choisir',{p_code:S.salon,p_carte:carte,p_coeur:coeur});envoi('maj',{});encours=false;await rafraichit()}catch(e){dire(e)}}
 
 /* --- le chat du groupe (messages en direct, non enregistrés) --- */
@@ -6049,7 +6078,9 @@ dlg.addEventListener('keydown',e=>{if(ecran!=='m-salon'||!salon||e.ctrlKey||e.me
   if(k==='d')return bascule(!crayon.actif);
   if(s.phase==='choix'){if(/^[0-9]$/.test(k)){const n=(+k||10)-1;if(n<s.cartes.length)agit('choisir',{p_carte:n,p_coeur:false});return}if(k==='enter'&&e.target.tagName!=='BUTTON')agit('pret',{p_pret:!moiJ().pret})}
   else if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&s.phase==='reveal'&&jeSuisHote()){e.preventDefault();suivante()}});
-function suivante(){if(mystere>=0)return;const s=salon.salon,k=s.cartes.findIndex((x,i)=>!s.reveles.includes(i));if(k>=0)agit('reveler',{p_carte:k})}
+function suivante(){if(mystere>=0)return;const s=salon.salon,reste=s.cartes.map((x,i)=>i).filter(i=>!s.reveles.includes(i));if(!reste.length)return;clearTimeout(enchaine2);
+  const prises=new Set([...(salon.pris||[]),...salon.choix].map(c=>c.carte));
+  const k=E.ordre==='hasard'?reste[Math.random()*reste.length|0]:E.ordre==='choisies'?(reste.find(i=>prises.has(i))??reste[0]):reste[0];agit('reveler',{p_carte:k})}
 
 /* --- clics, formulaires, réglages --- */
 dlg.addEventListener('submit',async ev=>{ev.preventDefault();branche();const f=ev.target,d=new FormData(f);if(f.dataset.form==='fiche')return;
@@ -6072,6 +6103,7 @@ dlg.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!
     if(d.volet){volet=d.volet;return cote()}
     if(d.don){dons[d.don]=+d.fixe;return cote()}
         if(d.taille){crayon.t=+d.taille;return outils()}
+    if(d.eco)return choisitEcoute(d.eco,d.v);
     if(d.ecoute!==undefined){const k=+d.ecoute;if(joueeSalon===k)return coupe();return ecouteCarte(k)}
     if(d.choix!==undefined)return agit('choisir',{p_carte:+d.choix,p_coeur:false});
     if(d.coeur!==undefined)return agit('choisir',{p_carte:+d.coeur,p_coeur:true});
@@ -6088,6 +6120,7 @@ dlg.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!
       case'pret':return agit('pret',{p_pret:!moiJ().pret});
       case'fermer':return agit('fermer');
       case'suivante':return suivante();
+      case'repasse':return agit('jouer',{p_carte:salon.salon.piste});
       case'donner':b.disabled=true;await agit('attribuer',{p_points:dons});b.disabled=false;return;
       case'silence':return coupe();
       case'vider':return enChaine(salon.choix.filter(c=>c.id===salon.moi).map(c=>[c.carte,false]));
@@ -6138,7 +6171,7 @@ function tension(k){annuleTension();const s=salon.salon,x=PARID.get(+s.cartes[k]
   /* la carte d'abord, puis les textes par-dessus ; à deux secondes la musique part et l'écran s'efface */
   [[300,'.te-anime'],[600,'.te-titre'],[900,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
   son('monte',0,2);
-  dans(2000,()=>{mystere=-1;joue(x.id,()=>{joueeSalon=-1;marque()},lien);joueeSalon=k;affiche_salon();scene?.classList.add('fin')});
+  dans(2000,()=>{mystere=-1;joue(x.id,()=>finEcoute(k),lien,E.d);joueeSalon=k;affiche_salon();scene?.classList.add('fin')});
   dans(2400,annuleTension);
   return true}
 /* ===== Profil : photo, bannière, informations et paramètres ===== */
