@@ -7,5 +7,8 @@
 <script>
 /* relais pour le fichier ouvert depuis l'ordinateur : YouTube exige de savoir de quel site vient la lecture */
 const v=new URLSearchParams(location.search).get('v')||'';
-if(/^[\w-]{11}$/.test(v))document.querySelector('iframe').src='https://www.youtube-nocookie.com/embed/'+v;
+const f=document.querySelector('iframe'),YT='https://www.youtube-nocookie.com';
+/* les ordres (volume, lecture, pause) passent de la page au lecteur, et ses réponses reviennent */
+addEventListener('message',e=>{if(e.source===f.contentWindow){if(parent!==window)parent.postMessage(e.data,'*')}else if(e.source===parent)f.contentWindow.postMessage(e.data,YT)});
+if(/^[\w-]{11}$/.test(v))f.src=YT+'/embed/'+v+'?enablejsapi=1&origin='+encodeURIComponent(location.origin);
 </script>
