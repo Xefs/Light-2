@@ -5392,6 +5392,21 @@ html #pep .table>main.zone{padding:30px 0 70px}
 @media (min-width:700px){html #pep .table .mcartes{--ch:clamp(260px,calc((100vh - 175px)/2),500px);width:100%;grid-template-columns:repeat(5,minmax(0,calc(var(--ch)*.7)))}}
 @media (min-width:1300px){html #pep .table.solo{grid-template-columns:220px minmax(0,1fr) 220px;margin-top:-76px}html #pep .table:not(.solo){grid-template-columns:260px minmax(0,1fr) 260px}}
 #pep div.top>.grp.centre:empty{display:none}
+
+#tension{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;background:#07060ca6;text-align:center;pointer-events:none;transition:opacity .4s}
+#tension.fin{opacity:0}
+#tension .te-contenu{display:flex;flex-direction:column;align-items:center;gap:clamp(10px,2.4vh,24px);width:min(1100px,92vw);text-shadow:0 2px 6px #000,0 0 28px #000}
+#tension p.te-num{margin:0;font:400 clamp(18px,2.4vw,30px)/1 "Dela Gothic One","Arial Black",sans-serif;letter-spacing:.3em;color:#ffc83d}
+#tension .te-qui{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}#tension .te-qui em{font-style:normal;font-weight:900;padding:.35em 1em;border-radius:30px;background:var(--j);color:#14121c;text-shadow:none}
+#tension .te-qui img{width:1.4em;height:1.4em;border-radius:50%;object-fit:cover;vertical-align:middle}
+#tension .te-ligne{opacity:0}#tension .te-ligne.la{opacity:1;animation:te-tampon .25s cubic-bezier(.2,1.6,.35,1)}
+#tension .te-ligne small{display:block;font-size:clamp(13px,1.3vw,17px);letter-spacing:.2em;text-transform:uppercase;color:#ffffffcc;margin-bottom:.3em}
+#tension .te-ligne b{display:block;color:#fff;overflow-wrap:anywhere}
+#tension .te-anime b{font:400 clamp(32px,5.6vw,82px)/1.08 "Dela Gothic One","Arial Black",sans-serif}
+#tension .te-titre b{font-size:clamp(24px,3.4vw,48px);font-weight:900;color:#ffc83d}
+#tension .te-infos{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;font-size:clamp(16px,1.8vw,24px);font-weight:700;color:#fff}
+#tension .te-infos i{font-style:normal;padding:.2em .9em;border-radius:30px}
+@keyframes te-tampon{from{opacity:0;transform:scale(1.8)}}
 img.ph{object-fit:cover;display:block;border-radius:50%}
 .marque{display:flex;flex-direction:column;line-height:1.1}
 #pep .top .grp .marque b{font:400 1.15em/1.2 "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}.marque small{font-size:.62em;letter-spacing:.2em;color:#cfc9da;text-transform:uppercase}
@@ -5512,8 +5527,8 @@ function lanceExtrait(url){const passe=!!audio.getAttribute('src')&&!audio.pause
   const depart=autre.volume;audio.volume=0;
   return audio.play().then(()=>{const t0=Date.now();fondu=setInterval(()=>{const x=Math.min(1,(Date.now()-t0)/FONDU);
     audio.volume=plein()*x;autre.volume=Math.min(depart,plein())*(1-x);if(x>=1)finFondu()},40)},e=>{finFondu();throw e})}
-async function joue(id,apres){libere();const k=jeton;message('');
-  try{const url=await extrait(id);if(k!==jeton)return;const lecture=lanceExtrait(url);
+async function joue(id,apres,pret){libere();const k=jeton;message('');
+  try{const url=await(pret||extrait(id));if(k!==jeton)return;const lecture=lanceExtrait(url);
     const fin=()=>{if(k!==jeton)return;audio.pause();pause=true;maj_lecture();apres&&apres()};
     audio.onended=fin;audio.ontimeupdate=()=>{const b=$('.cs.ici .temps');if(b)b.style.width=Math.min(100,audio.currentTime/S.duree*100)+'%';
       const c=$('.solo .chrono');if(c){const reste=Math.max(0,S.duree-audio.currentTime);c.firstElementChild.style.width=reste/S.duree*100+'%';c.lastElementChild.textContent='⏳ '+Math.ceil(reste)+' s'}if(audio.currentTime>=S.duree){audio.ontimeupdate=null;fin()}};
@@ -5631,7 +5646,7 @@ function dessine(){if(ecran!=='jeu')return;const l=liste(),g=pris(),c=comptes(),
     if(vue&&!p.querySelector('img'))p.innerHTML=`<img src="${affiche(s)}" alt="${esc(s.anime)}">`;if(!vue)p.innerHTML=`<span>${String(k+1).padStart(2,'0')}</span><u>${k===vu?'▶ Écouter':'🔒'}</u>`;
     p.classList.toggle('dos',!vue);el.classList.toggle('vue',vue);el.querySelector('.infos').hidden=!vue;
     p.querySelectorAll('.lect,.voix,.temps').forEach(e=>e.remove());
-    const ty=el.querySelector('.ty');ty.textContent=vue?TYPE[s.type]:'';ty.className='ty coin'+(vue?' '+s.type:'');ty.hidden=!vue;
+    const ty=el.querySelector('.ty');ty.textContent=vue?etiquette(s):'';ty.className='ty coin'+(vue?' '+s.type:'');ty.hidden=!vue;
     if(k===ici)p.insertAdjacentHTML('beforeend',`<span class="lect">${pause?'▶':'❚❚'}</span><span class="temps"></span>`);
     if(n)p.insertAdjacentHTML('beforeend',`<span class="voix">💬 ${n}${n===max?' 👑':''}</span>`);
     for(const [sel,v] of [['.an',s.anime],['.t',s.t],['.a',s.a]]){const e=el.querySelector(sel);e.textContent=vue?v:'\u00a0';e.title=vue?v:''}
@@ -5669,6 +5684,9 @@ function animes(){stop();ecran='animes';
   <div class="animes">${Object.entries(ANIMES).sort((a,b)=>(ordre==='n'?b[1].length-a[1].length:0)||a[0].localeCompare(b[0])).map(([n,l])=>`<button data-anime="${esc(n)}" data-nom="${esc(n.toLowerCase())}">${IMG[n]?`<img src="${IMG[n]}" alt="" loading="lazy">`:'<span class="rien">🎵</span>'}<b>${esc(n)}</b><span class="total">🎵 ${l.length} musiques</span><span class="trio"><i class="op">🎬 ${compte(l,'op')}</i><i class="ed">🌙 ${compte(l,'ed')}</i><i class="ost">🎻 ${compte(l,'ost')}</i></span></button>`).join('')}</div>`);filtre();const f=$('.filtre');f.value=recherche;f.oninput();dlg.scrollTop=ou}
 /* une colonne de la fiche : numéro officiel, et une partie par série (Naruto, Naruto Shippuden…) */
 const COURT={op:'OP',ed:'ED',ost:'OST'};
+/* l'étiquette d'une musique : OP, ED ou OST avec son numéro, le même que dans l'onglet des animés */
+function etiquette(s){if(s.type!=='ost'){const n=NUM[s.id];return COURT[s.type]+(n?' '+n[1]:'')}
+  const k=(ANIMES[s.anime]||[]).filter(x=>x.type==='ost').sort((a,b)=>a.an-b.an).filter(x=>!NUM[x.id]).indexOf(s);return 'OST'+(k<0?'':' '+(k+1))}
 function colonne(l,t){const x=l.filter(s=>s.type===t).sort((a,b)=>a.an-b.an),series={},autres=[];
   for(const s of x){const n=NUM[s.id];if(n)(series[n[0]]=series[n[0]]||{an:n[2],l:[]}).l.push([n[1],s]);else autres.push(s)}
   const piste=(s,no)=>`<button class="piste" data-piste="${s.id}">▶ ${no?`<em class="no ${t}">${COURT[t]} ${no}</em> `:''}${esc(s.t)}<small>${esc(s.a)} · ${s.an}</small></button>`;
@@ -5696,7 +5714,7 @@ function toutEcoute(b){if(enchaine){finEnchaine();stop();piste=0;dlg.querySelect
 /* --- tous les favoris --- */
 function mesFavoris(){stop();ecran='favoris';const l=favoris();piste=0;
   montre(`${barre('⭐ Favoris','accueil',l.length?`<button class="or" data-a="toutecoute">▶ Tout écouter</button><button data-a="copiefav">📄 Copier</button>`:'')}<div class="pan-an"><small>${l.length} MUSIQUES GARDÉES</small><h1>Mes favoris</h1></div><p class="msg"></p>
-  <div class="favs">${l.map(s=>`<div class="fav"><img src="${affiche(s)}" alt="" loading="lazy"><button class="piste" data-piste="${s.id}">▶ ${esc(s.t)}<small>${esc(s.anime)}</small><small>${TYPE[s.type]} · ${esc(s.a)} · ${s.an}</small></button><button data-oublie="${s.id}" title="Retirer des favoris" aria-label="Retirer">✕</button></div>`).join('')||'<p>Rien pour le moment : joue et clique sur « Je garde ».</p>'}</div>`)}
+  <div class="favs">${l.map(s=>`<div class="fav"><img src="${affiche(s)}" alt="" loading="lazy"><button class="piste" data-piste="${s.id}">▶ ${esc(s.t)}<small>${esc(s.anime)}</small><small>${etiquette(s)} · ${esc(s.a)} · ${s.an}</small></button><button data-oublie="${s.id}" title="Retirer des favoris" aria-label="Retirer">✕</button></div>`).join('')||'<p>Rien pour le moment : joue et clique sur « Je garde ».</p>'}</div>`)}
 function oublie(id){for(const c of Object.values(S.picks))for(const k in c){c[k]=c[k].filter(x=>x!==id);if(!c[k].length)delete c[k]}sauve();const haut=dlg.scrollTop;mesFavoris();dlg.scrollTop=haut}
 const decouvre=()=>{const n=Object.keys(ANIMES).filter(x=>x!==fiche&&ANIMES[x].length>=5);ficheAnime(n[Math.floor(Math.random()*n.length)])};
 function lisPiste(b){const id=+b.dataset.piste,encore=piste===id;encore?stop():libere();message('');dlg.querySelectorAll('.piste.joue').forEach(x=>x.classList.remove('joue'));piste=0;if(encore)return;piste=id;b.classList.add('joue');
@@ -5705,7 +5723,7 @@ function lisPiste(b){const id=+b.dataset.piste,encore=piste===id;encore?stop():l
 /* --- palmarès --- */
 function palmares(autre){stop();ecran='palm';groupes=construit();const p=picks(),miens=Object.values(p).flat(),siens=autre?Object.values(autre.p).flat():[],communs=miens.filter(id=>siens.includes(id)).length;
   const moi=btoa(unescape(encodeURIComponent(JSON.stringify({m:mode,t:tri,p}))));
-  const carte=(id,casier)=>{const s=PARID.get(id),an=casier!=='tirage';return `<button ${an?`data-rejoue="${casier}"`:''} class="${autre&&siens.includes(id)?'commun':''}">${s?`<img src="${affiche(s)}" alt="" loading="lazy"><b>${s.an}</b><i class="ty ${s.type}">${TYPE[s.type]}</i><em>${esc(s.anime)}</em><span>${esc(s.t)}</span><small>${esc(s.a)}</small>`:`<span class="rien">❔</span><b>${casier}</b><span>Rien de gardé</span><small>Clique pour jouer</small>`}</button>`};
+  const carte=(id,casier)=>{const s=PARID.get(id),an=casier!=='tirage';return `<button ${an?`data-rejoue="${casier}"`:''} class="${autre&&siens.includes(id)?'commun':''}">${s?`<img src="${affiche(s)}" alt="" loading="lazy"><b>${s.an}</b><i class="ty ${s.type}">${etiquette(s)}</i><em>${esc(s.anime)}</em><span>${esc(s.t)}</span><small>${esc(s.a)}</small>`:`<span class="rien">❔</span><b>${casier}</b><span>Rien de gardé</span><small>Clique pour jouer</small>`}</button>`};
   const cartes=tri==='an'?groupes.flatMap(g=>(p[g.k]||[null]).map(id=>carte(id,String(g.k)))):miens.map(id=>carte(id,'tirage'));
   const ami=siens.filter(id=>!miens.includes(id)).map(id=>PARID.get(id)).filter(Boolean);
   montre(`${barre('🏅 Palmarès','tri','<button data-a="copie">📄 Copier ma liste</button><button data-a="recommence">🔁 Recommencer</button><button class="or" data-a="reprend">▶ Jouer</button>')}
@@ -5806,7 +5824,7 @@ const TRADUIT={'Invalid login credentials':'E-mail ou mot de passe incorrect.','
 const dire=e=>message(TRADUIT[e.message]||(/at least 6/.test(e.message)?'Mot de passe : 6 caractères minimum.':e.message));
 async function appel(nom,args){const c=await client(),{data,error}=await c.rpc(nom,args);if(error)throw new Error(error.message);return data}
 const multiOuvert=()=>dlg.open&&(ecran==='m-salon');
-function arrete(){clearInterval(boucle);clearInterval(tic);boucle=tic=0;if(canal&&sb){sb.removeChannel(canal);canal=null}}
+function arrete(){annuleTension();clearInterval(boucle);clearInterval(tic);boucle=tic=0;if(canal&&sb){sb.removeChannel(canal);canal=null}}
 dlg.addEventListener('close',arrete);
 
 /* --- compte, profil, amis --- */
@@ -5900,6 +5918,9 @@ function affiche_salon(){const s=salon.salon,etape=s.phase==='choix'||s.phase===
   if(fini&&!historique.some(h=>h.code===s.code&&h.n===s.manche&&h.cle===s.piste_n)){const J=salon.joueurs,best=Math.max(...J.map(j=>j.gain)),rois=J.filter(j=>j.gain===best&&best>0);
     historique=historique.filter(h=>!(h.code===s.code&&h.n>=s.manche));historique.push({code:s.code,n:s.manche,cle:s.piste_n,texte:rois.length?`⭐ ${aGagne(rois.map(j=>j.pseudo),best)}`:'Aucun point'})}
   attribution();cote();
+  /* nouvelle carte retournée : montée en tension si quelqu'un l'avait choisie */
+  if(etape!=='table')annuleTension();
+  else if(s.piste_n!==vuPiste&&vuPiste>=0&&s.piste>=0){if(tension(s.piste))vuPiste=s.piste_n}
   if(s.phase==='lobby'){
     const sel=(n,titre,vals)=>`<div class="reg reg-${n}"><span>${titre}</span><select data-regle="${n}" hidden>${vals.map(([v,t])=>`<option value="${v}" ${String(s[n])===String(v)?'selected':''}>${t}</option>`).join('')}</select><div class="puces">${vals.map(([v,t])=>`<button type="button" data-puce="${v}" class="${String(s[n])===String(v)?'on':''}" aria-pressed="${String(s[n])===String(v)}" ${hote?'':'disabled'}>${t}</button>`).join('')}</div></div>`;
     pose('.regles',sel('mode','Musiques',Object.entries(MODES).map(([k,v])=>[k,v[0]+' '+v[1]]))+sel('manches','Manches',[1,2,3,5,7,10].map(v=>[v,v]))+sel('duree','Temps pour choisir',[[30,'30 s'],[60,'1 min'],[120,'2 min'],[180,'3 min'],[300,'5 min']])+sel('maxi','Choix par joueur',[1,2,3,4,5].map(v=>[v,v])));
@@ -5925,11 +5946,11 @@ function banniere(){const s=salon.salon,J=salon.joueurs;let h;
   pose('.banniere',h)}
 function dessine_cartes(choix){const s=salon.salon,b=$('.mcartes'),rev=s.phase!=='choix',J=Object.fromEntries(salon.joueurs.map(j=>[j.id,j]));
   if(!b.children.length)b.innerHTML=s.cartes.map((id,k)=>`<div class="mc" data-mc="${k}"></div>`).join('');
-  s.cartes.forEach((id,k)=>{const el=b.children[k],x=PARID.get(+id),vue=rev&&s.reveles.includes(k),ch=choix.filter(c=>c.carte===k),mien=ch.find(c=>c.id===salon.moi);
+  s.cartes.forEach((id,k)=>{const el=b.children[k],x=PARID.get(+id),vue=rev&&s.reveles.includes(k)&&k!==mystere,ch=choix.filter(c=>c.carte===k),mien=ch.find(c=>c.id===salon.moi);
     const num=String(k+1).padStart(2,'0');
     const autre=!rev&&!mien?(salon.pris||[]).find(c=>c.carte===k):null;
     const h=autre?`<button class="face dos" style="--j:${couleurDe(autre.id)}" disabled><span>${num}</span><u>🔒 ${esc(J[autre.id]?.pseudo||'?')}</u></button>`
-      :vue?`<button class="face" data-ecoute="${k}" aria-label="Réécouter">${x?`<img src="${affiche(x)}" alt="${esc(x.anime)}">`:''}</button><i class="ty coin ${x?.type}">${x?TYPE[x.type]:''}</i><div class="infos"><b title="${esc(x?.anime||'')}">${esc(x?x.anime:'?')}</b><span>${esc(x?.t||'')}</span><small>${esc(x?.a||'')}${x?' · '+x.an:''}</small>
+      :vue?`<button class="face" data-ecoute="${k}" aria-label="Réécouter">${x?`<img src="${affiche(x)}" alt="${esc(x.anime)}">`:''}</button><i class="ty coin ${x?.type}">${x?etiquette(x):''}</i><div class="infos"><b title="${esc(x?.anime||'')}">${esc(x?x.anime:'?')}</b><span>${esc(x?.t||'')}</span><small>${esc(x?.a||'')}${x?' · '+x.an:''}</small>
         ${ch.length?`<div class="qui">${ch.map(c=>`<em style="--j:${couleurDe(c.id)}" title="${esc(J[c.id]?.pseudo||'?')}">${portrait(J[c.id]?.avatar,photos.get(c.id))} ${esc(J[c.id]?.pseudo||'?')}${c.coeur?' ❤️':''}</em>`).join('')}</div>`:''}</div>`
       :`<button class="face dos" ${rev?`data-retourne="${k}"`:`data-choix="${k}"`}><span>${num}</span><u>${rev?(mien?(mien.coeur?'❤️ Ton coup de cœur':'✅ Ton choix'):jeSuisHote()?'Retourner':'?'):mien?'✅ Choisie':'Choisir'}</u></button>`+
         (rev?'':`<button class="coeur ${mien?.coeur?'on':''}" data-coeur="${k}" title="Ton coup de cœur" aria-label="Coup de cœur">❤️</button>`);
@@ -5984,7 +6005,7 @@ dlg.addEventListener('keydown',e=>{if(ecran!=='m-salon'||!salon||e.ctrlKey||e.me
   if(k==='d')return bascule(!crayon.actif);
   if(s.phase==='choix'){if(/^[0-9]$/.test(k)){const n=(+k||10)-1;if(n<s.cartes.length)agit('choisir',{p_carte:n,p_coeur:false});return}if(k==='enter'&&e.target.tagName!=='BUTTON')agit('pret',{p_pret:!moiJ().pret})}
   else if(e.code==='Space'&&e.target.tagName!=='BUTTON'&&s.phase==='reveal'&&jeSuisHote()){e.preventDefault();suivante()}});
-function suivante(){const s=salon.salon,k=s.cartes.findIndex((x,i)=>!s.reveles.includes(i));if(k>=0)agit('reveler',{p_carte:k})}
+function suivante(){if(mystere>=0)return;const s=salon.salon,k=s.cartes.findIndex((x,i)=>!s.reveles.includes(i));if(k>=0)agit('reveler',{p_carte:k})}
 
 /* --- clics, formulaires, réglages --- */
 dlg.addEventListener('submit',async ev=>{ev.preventDefault();branche();const f=ev.target,d=new FormData(f);if(f.dataset.form==='fiche')return;
@@ -6010,7 +6031,7 @@ dlg.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!
     if(d.ecoute!==undefined){const k=+d.ecoute;if(joueeSalon===k)return coupe();return ecouteCarte(k)}
     if(d.choix!==undefined)return agit('choisir',{p_carte:+d.choix,p_coeur:false});
     if(d.coeur!==undefined)return agit('choisir',{p_carte:+d.coeur,p_coeur:true});
-    if(d.retourne!==undefined){if(jeSuisHote())return agit('reveler',{p_carte:+d.retourne});return}
+    if(d.retourne!==undefined){if(jeSuisHote()&&mystere<0)return agit('reveler',{p_carte:+d.retourne});return}
     switch(d.m){
       case'mode-co':inscription=false;return formulaire();
       case'mode-in':inscription=true;return formulaire();
@@ -6037,6 +6058,44 @@ dlg.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!
       case'rejouer':return agit('rejouer');
     }
   }catch(e){dire(e)}});
+/* --- montée en tension : quand l'hôte retourne une carte que quelqu'un a choisie --- */
+let mystere=-1,scene=null,minuteries=[],bruits=null;
+const dans=(ms,f)=>minuteries.push(setTimeout(f,ms));
+function annuleTension(){minuteries.forEach(clearTimeout);minuteries=[];mystere=-1;scene?.remove();scene=null;if(bruits){bruits.disconnect();bruits=null}}
+/* les bruitages sont fabriqués sur place : battements, coups, souffle qui monte, explosion */
+function son(type,quand,duree){if(!bruits||!ctx)return;const t=ctx.currentTime+quand,g=ctx.createGain();g.connect(bruits);
+  const env=(v,att,fin)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+att);g.gain.exponentialRampToValueAtTime(.0001,t+fin)};
+  const note=(forme,f1,f2,fin)=>{const o=ctx.createOscillator();o.type=forme;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+fin);o.connect(g);o.start(t);o.stop(t+fin+.05)};
+  const souffle=(type2,f1,f2,fin)=>{const n=Math.ceil(ctx.sampleRate*(fin+.05)),b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+    const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=b;f.type=type2;f.frequency.setValueAtTime(f1,t);f.frequency.exponentialRampToValueAtTime(f2,t+fin);s.connect(f);f.connect(g);s.start(t)};
+  if(type==='coeur'){env(.9,.012,.22);note('sine',95,40,.22)}
+  else if(type==='coup'){env(.8,.008,.7);note('sine',170,38,.7);note('triangle',320,80,.25)}
+  else if(type==='monte'){env(.3,duree*.96,duree);souffle('bandpass',250,7000,duree)}
+  else if(type==='note'){env(.12,duree*.96,duree);note('sawtooth',110,880,duree)}
+  else{env(.6,.006,1.6);souffle('highpass',5000,2500,1.6);note('sine',130,32,1.1)}}
+function tension(k){annuleTension();const s=salon.salon,x=PARID.get(+s.cartes[k]);if(!x)return false;
+  const qui=salon.choix.filter(c=>c.carte===k);if(!qui.length)return false;
+  stop();joueeSalon=-1;mystere=k;branche();
+  if(ctx){bruits=ctx.createGain();bruits.gain.value=S.vol;bruits.connect(ctx.destination)}
+  /* l'extrait est chargé pendant le suspense pour partir pile à l'explosion */
+  const lien=extrait(x.id);lien.then(u=>{const a=nouvelAudio();a.preload='auto';a.src=u},()=>{});
+  const J=Object.fromEntries(salon.joueurs.map(j=>[j.id,j]));
+  scene=document.createElement('div');scene.id='tension';scene.setAttribute('aria-live','assertive');
+  scene.innerHTML=`<div class="te-contenu">
+    <p class="te-num">CARTE ${String(k+1).padStart(2,'0')}</p>
+    <div class="te-qui">${qui.map(c=>`<em style="--j:${couleurDe(c.id)}">${portrait(J[c.id]?.avatar,photos.get(c.id))} ${esc(J[c.id]?.pseudo||'?')}${c.coeur?' ❤️':''}</em>`).join('')}</div>
+    <div class="te-ligne te-anime"><small>📺 L'animé</small><b>${esc(x.anime)}</b></div>
+    <div class="te-ligne te-titre"><small>🎵 La musique</small><b>${esc(x.t)}</b></div>
+    <div class="te-ligne te-infos"><i class="ty ${x.type}">${etiquette(x)}</i><span>🎤 ${esc(x.a)}</span><span>📅 ${esc(x.an)}</span></div></div>`;
+  dlg.append(scene);
+  const montre2=c=>{scene?.querySelector(c)?.classList.add('la')};
+  /* tout le texte tombe en une seconde, et la musique part juste après */
+  [[0,'.te-anime'],[350,'.te-titre'],[650,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
+  son('monte',0,1);
+  dans(1000,()=>{mystere=-1;joue(x.id,()=>{joueeSalon=-1;marque()},lien);joueeSalon=k;affiche_salon()});
+  dans(2600,()=>scene?.classList.add('fin'));
+  dans(3000,annuleTension);
+  return true}
 /* ===== Profil : photo, bannière, informations et paramètres ===== */
 S.profil=Object.assign({nom:'Joueur',avatar:'🦊',photo:'',banniere:'',bio:'',anime:''},S.profil);
 const IMAGE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
@@ -6516,6 +6575,10 @@ function playlists(){charge();if(BASE)return avecPerso();PLS=[];
     for(const s of melange(sons,hasard(id))){if(vus.has(s.anime))continue;vus.add(s.anime);img.push(affiche(s));if(img.length===4)break}
     PLS.push({id,cat,etiq,titre,sons,img,an:an[an.length>>1]})};
   ajoute('t:tout','type','Mélange','Tous les animés',TOUS);ajoute('t:op','type','Openings','Openings d\'animés',TOUS.filter(s=>s.type==='op'));
+  /* la playlist « ANIMES OPS, EDS, OSTS » : d'abord ses artistes principaux, puis on complète jusqu'à 1 256 morceaux */
+  {const art=['Hiroyuki Sawano','LiSA','Yoshihisa Hirano','Joe Hisaishi','大原ゆい子','Yuiko Ohara','GRANRODEO','Myth & Roid','Evan Call','kessoku band','UVERworld','KANA-BOON','Eir Aoi'].map(net);
+    const eux=TOUS.filter(s=>[s.a].concat(String(s.a).split(/,| feat\.? | x | & /i)).some(x=>art.includes(net(x))));
+    ajoute('t:opedost','type','OP · ED · OST','Animes OPs, EDs, OSTs',eux.concat(melange(TOUS.filter(s=>!eux.includes(s)),hasard('opedost'))).slice(0,1256))}
   ajoute('t:ed','type','Endings','Endings d\'animés',TOUS.filter(s=>s.type==='ed'));ajoute('t:ost','type','OST','Musiques de scènes',TOUS.filter(s=>s.type==='ost'));
   for(const k in GE)if(k)ajoute('g:'+k,'genre',GE[k],GE[k]+' Hits',TOUS.filter(s=>(GENRES[s.anime]||[]).includes(k)));
   for(const [de,a,n] of [[0,1999,'Années 90 et avant'],[2000,2009,'Années 2000'],[2010,2019,'Années 2010'],[2020,3000,'Années 2020']])ajoute('e:'+de,'epoque','Époque',n,TOUS.filter(s=>s.an>=de&&s.an<=a));
@@ -6851,7 +6914,7 @@ html[data-amb] dialog#bt>.da-top{background:none;border:0;box-shadow:none;backdr
 #bt .tete{display:flex;justify-content:center;gap:14px;margin-bottom:12px}#bt .tete>*{background:#1b1922e6;border:1px solid #ffffff24;border-radius:30px;padding:.45em 1.1em}#bt .pts{color:#ffc83d}
 #bt .scene{max-width:640px;margin:0 auto}
 /* affiches qui bougent : seulement sur le menu du blind test, avec le même filtre sombre que les autres menus */
-html[data-amb] dialog#bt:not([data-e=accueil])>.fond-cartes i{display:none}
+html[data-amb] dialog#bt:not([data-e=accueil])>.fond-cartes i,html[data-amb] dialog#bt:not([data-e=accueil])>.fond-cartes b{display:none!important}
 html[data-amb] dialog#bt[data-e=accueil]>.fond-cartes i.p1{opacity:.14}html[data-amb] dialog#bt[data-e=accueil]>.fond-cartes i.p2{opacity:.24}html[data-amb] dialog#bt[data-e=accueil]>.fond-cartes i.p3{opacity:.36}
 #bt .pochette{width:min(220px,50vw,24vh);aspect-ratio:2/3;margin:0 auto 14px;border-radius:22px;overflow:hidden;display:flex;align-items:center;justify-content:center;border:3px solid #ffffff2e;background:linear-gradient(150deg,#3a2a5e,#1c1930);box-shadow:0 18px 50px #000b}
 #bt .pochette span{font:400 90px "Dela Gothic One","Arial Black",sans-serif;color:#ffffff55}#bt .pochette img{width:100%;height:100%;object-fit:cover}#bt .pochette.vue{border-color:#ffc83d}
