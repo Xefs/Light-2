@@ -6538,13 +6538,13 @@ function charge(){if(TOUS)return;const S=lis('pepsons');IMG=lis('pepimg');GENRES
   for(const m of ['op','ed','ost'])for(const a in S[m])for(const s of S[m][a])TOUS.push({id:s[0],t:s[1],a:s[2],md5:s[3],an:+s[4]||+a,anime:s[5],type:m})}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const affiche=s=>(Object.hasOwn(IMG,s.anime)&&IMG[s.anime])||`https://cdn-images.dzcdn.net/images/cover/${/^[a-f0-9]{32}$/.test(s.md5)?s.md5:''}/500x500-000000-80-0-0.jpg`;
-const principal=s=>s.anime?'anime':'titre';
-const champs=s=>s.anime?['anime','titre','artiste']:['titre','artiste'];
+const champs=s=>{const tous=s.anime?['anime','titre','artiste']:['titre','artiste'],d=J&&J.devine,l=d?tous.filter(k=>d.includes(k)):tous;return l.length?l:[tous[0]]};
+const principal=s=>champs(s)[0];
 const PL={tout:['🌈','Tout mélangé'],op:['🎬','Openings'],ed:['🌙','Endings'],ost:['🎻','OST']};
 const GE={'':'Tous les genres',Shounen:'Shonen',Seinen:'Seinen',Shoujo:'Shojo',Isekai:'Isekai',Action:'Action',Comedy:'Comédie',Romance:'Romance',Fantasy:'Fantasy',Sports:'Sport',School:'Vie scolaire'};
 
 /* --- réglages gardés dans le navigateur --- */
-let R={pl:'tout',ge:'',n:10,d:20,nom:'',defi:{},sel:['t:tout'],mix:false,fav:[],jouees:{},id:''};
+let R={xp:0,q:{},record:0,pl:'tout',ge:'',n:10,d:20,nom:'',defi:{},sel:['t:tout'],mix:false,fav:[],jouees:{},id:'',bonus:true,alea:true,devine:['anime','titre','artiste']};
 try{Object.assign(R,JSON.parse(localStorage.getItem('light-bt'))||{})}catch(e){}
 const sauve=()=>{try{localStorage.setItem('light-bt',JSON.stringify(R))}catch(e){}};
 const monNom=()=>{if(R.nom)return R.nom;try{const p=JSON.parse(localStorage.getItem('pepite2')).profil;if(p.nom)return p.nom}catch(e){}return 'Joueur'};
@@ -6559,10 +6559,13 @@ const ALIAS={'attack on titan':['shingeki no kyojin','l attaque des titans','snk
 function variantes(anime){const v=new Set([anime]),base=anime.split(/:|\s-\s/)[0].trim();if(base.length>3)v.add(base);const s=anime.split(/:\s|\s-\s/)[1];if(s&&s.length>6)v.add(s);
   for(const x of [...v])for(const k in ALIAS)if(net(x)===net(k))ALIAS[k].forEach(y=>v.add(y));return [...v].map(net).filter(Boolean)}
 function distance(a,b){let p=Array.from({length:b.length+1},(_,j)=>j);for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[b.length]}
-function proche(rep,cible){if(!rep||!cible)return false;if(rep===cible)return true;const tol=cible.length>=12?2:cible.length>=5?1:0;return tol>0&&Math.abs(rep.length-cible.length)<=tol&&distance(rep,cible)<=tol}
+let STRICT=false;
+function proche(rep,cible){if(!rep||!cible)return false;if(rep===cible)return true;if(STRICT)return false;const tol=cible.length>=12?2:cible.length>=5?1:0;return tol>0&&Math.abs(rep.length-cible.length)<=tol&&distance(rep,cible)<=tol}
 function juge(texte,s){const r=net(texte),o={};if(!r)return o;
   if(variantes(s.anime).some(v=>proche(r,v)))o.anime=true;if(proche(r,net(s.t)))o.titre=true;
   if(s.al&&String(s.al).split(',').some(x=>proche(r,net(x))))o[principal(s)]=true;
+  if(s.at&&String(s.at).split(',').some(x=>proche(r,net(x))))o.titre=true;
+  if(s.aa&&String(s.aa).split(',').some(x=>proche(r,net(x))))o.artiste=true;
   if([s.a,s.a.split(' ').reverse().join(' ')].concat(s.a.split(/,|&| feat\.? /i)).some(x=>proche(r,net(x))))o.artiste=true;return o}
 
 /* --- les playlists, fabriquées à partir de nos musiques --- */
@@ -6602,23 +6605,63 @@ const dlg=document.createElement('dialog');dlg.id='bt';dlg.setAttribute('aria-la
 const $=s=>dlg.querySelector(s);
 let ecran='',J=null,salon=null,horloge=0,attente=0;
 const barre=()=>`<div class="da-top"><div class="da-grp da-marque" role="button" tabindex="0" data-a="retour" title="Retour"><b><span class="katana" data-t="Light">Light<i></i></span></b></div><button type="button" class="da-moi" data-a="moi" aria-label="Ouvrir mon menu">${window.daPortrait?daPortrait():'👤'}</button></div>`;
-function montre(nom,h){ecran=nom;dlg.dataset.e=nom;dlg.innerHTML=barre()+`<div class="bt-page bt-${nom}">${h}</div>`;dlg.scrollTop=0;if(window.daCartes)dlg.prepend(daCartes())}
+const ONGLETS_BT=[['accueil','🎮','Jouer',['accueil','fiche','choix','quetes','amis']],['page-defi','📅','Défi du jour',['defi']],['classement-bt','🏆','Classement',['classement']],['studio-bt','🎛️','Studio',['studio','edit']]];
+function montre(nom,h){ecran=nom;dlg.dataset.e=nom;const nav=['jeu','lobby','attente'].includes(nom)?'':`<nav class="bt-nav">${ONGLETS_BT.map(([a,i,t,l])=>`<button data-a="${a}" class="${l.includes(nom)?'on':''}"><i>${i}</i> ${t}</button>`).join('')}<button data-a="profil-bt" class="bt-niv ${nom==='profil'?'on':''}">⭐ Niv. ${niveau(R.xp)}</button></nav>`;
+  dlg.innerHTML=barre()+nav+`<div class="bt-page bt-${nom}">${h}</div>`;dlg.scrollTop=0;if(window.daCartes)dlg.prepend(daCartes())}
 const puces=(cle,liste)=>`<div class="puces">${liste.map(([v,t])=>`<button data-r="${cle}" data-v="${v}" class="${String(R[cle])===String(v)?'on':''}">${t}</button>`).join('')}</div>`;
 const etiquettes=l=>`<div class="choisies">${l.map(n=>`<span>🎵 ${esc(n)}</span>`).join('')}</div>`;
 const reglages=()=>`<div class="bloc"><h3>Playlist${choisies().length>1?'s':''}</h3>${etiquettes(noms())}<button data-a="changer">✏️ Changer</button>
   <h3>Manches</h3>${puces('n',[[5,'5'],[10,'10'],[20,'20'],[30,'30']])}<h3>Temps par extrait</h3>${puces('d',[[10,'10 s'],[20,'20 s'],[30,'30 s']])}</div>`;
 const jour=()=>new Date().toLocaleDateString('fr-CA');
 
-function accueil(){arrete();const d=R.defi[jour()];
-  montre('accueil',`<h1>Blind test</h1><p>Écoute, devine, tape ta réponse. Plus tu es rapide, plus tu marques.</p>
-  <div class="modes-bt">
-   <button data-a="salle" style="--a:#ff4d8d;--b:#8f1f5a"><i>🚪</i><b>Ouvrir une salle</b><span>Choisis tes playlists, invite avec un code.</span></button>
-   <button data-a="amis" style="--a:#2aa9e0;--b:#14467a"><i>🔑</i><b>Rejoindre</b><span>Entre le code d'un ami.</span></button>
-   <button data-a="solo" style="--a:#7c4dff;--b:#3a1f8f"><i>🎧</i><b>Solo</b><span>Tes playlists, tes manches.</span></button>
-   <button data-a="defi" style="--a:#ff9a3d;--b:#a23d14"><i>📅</i><b>Défi du jour</b><span>${d!=null?'Fait aujourd\'hui : '+d+' pts':'Les mêmes 10 extraits pour tous.'}</span></button>
-   <button data-st="accueil" style="--a:#17b08a;--b:#0c5a50"><i>🎛️</i><b>Studio</b><span>Fabrique tes propres playlists.</span></button>
-   <button data-a="classement-bt" style="--a:#e0a81f;--b:#7a4310"><i>🏆</i><b>Classement</b><span>Défi du jour, semaine, depuis toujours.</span></button>
-  </div>`)}
+let cat='',cherchePl='',enLigne=0,veille=null,vuId='',voulu='';
+const numDefi=()=>Math.max(1,Math.round((new Date(jour())-new Date('2026-12-28'))/864e5)+1);
+const QUETES=[['rep','Trouve 30 réponses',30],['parties','Termine 5 parties',5],['defis','Finis 2 défis du jour',2]];
+const quete=k=>(R.q&&R.q[k])||0;
+const faites=()=>QUETES.filter(([k,,n])=>quete(k)>=n).length;
+function accueil(){arrete();cherchePl='';playlists();const d=R.defi[jour()];
+  montre('accueil',`<div class="ac-tete"><h1>Salles</h1><p class="ac-ligne"></p>
+    <div class="ac-code"><span>Code</span><input id="bt-code" maxlength="4" placeholder="ABCD" aria-label="Code de la salle"><button data-a="rejoindre" aria-label="Rejoindre">→</button></div>
+    <button class="ac-ouvrir" data-a="salle">＋ Ouvrir une salle</button></div><p class="msg"></p>
+   <div class="ac-modes">
+    <button data-a="page-defi" style="--a:#ff9a3d;--b:#d2461a"><i>${numDefi()}</i><div><b>Défi du jour</b><small>${d!=null?'Fait : '+d+' pts':'À jouer'}</small></div></button>
+    <button data-a="duel" style="--a:#e02e2e;--b:#6f8f1c"><i>VS</i><div><b>Duel</b><small>1 contre 1</small></div></button>
+    <button data-a="quetes" style="--a:#7c4dff;--b:#c23ae0"><i>🎄</i><div><b>Quêtes d'hiver</b><small>${faites()} / ${QUETES.length}</small></div></button></div>
+   <div class="ac-filtres"><div class="puces">${Object.entries(CATS).map(([k,[n]])=>`<button data-acat="${k}" class="${k===cat?'on':''}">${n}</button>`).join('')}</div><input type="search" name="aq" placeholder="Rechercher une playlist…" aria-label="Rechercher une playlist"></div>
+   <div class="ac-grille"></div>`);vitrine();ligne();majXp()}
+function vitrine(){const z=$('.ac-grille');if(!z)return;const q=net(cherchePl),l=PLS.filter(p=>(!cat||(cat==='fav'?R.fav.includes(p.id):p.cat===cat))&&(!q||net(p.titre+p.etiq).includes(q)));
+  z.innerHTML=l.map((p,i)=>`<article class="pl ${!i&&!cat&&!q?'une':''}" data-voir="${esc(p.id)}" tabindex="0"><div class="mosaique">${p.img.map(x=>`<img src="${x}" alt="" loading="lazy">`).join('')}</div><em>${esc(p.etiq)}</em>
+    <button class="coeur" data-coeur="${esc(p.id)}" aria-label="Favorite">${R.fav.includes(p.id)?'❤️':'🤍'}</button>
+    <div class="infos"><b>${esc(p.titre)}</b><small>${p.sons.length} morceaux</small><button class="jouer" data-jouer="${esc(p.id)}">▶ Jouer</button></div></article>`).join('')||`<p>${cat==='fav'?'Touche le cœur d\'une playlist pour la garder ici.':cat==='moi'?'Crée une playlist dans l\'onglet Studio.':'Aucune playlist trouvée.'}</p>`}
+function jouePl(id){R.sel=[id];R.mix=false;sauve();entre(nouveauCode(),true)}
+/* la fiche d'une playlist : ses chiffres et ses artistes */
+function fichePl(id){const p=playlists().find(x=>x.id===id);if(!p)return accueil();vuId=id;
+  const par={};for(const x of p.sons)if(x.a)par[x.a]=(par[x.a]||0)+1;const art=Object.entries(par).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  const vus=new Set(),img=[];for(const x of melange(p.sons,hasard(id))){const c=x.anime||x.id;if(vus.has(c))continue;vus.add(c);img.push(affiche(x));if(img.length===9)break}
+  montre('fiche',`<div class="fi"><div><em>${esc(p.etiq)}</em><h1>${esc(p.titre)}</h1><div class="fi-chiffres"><span><b>${p.sons.length}</b>morceaux</span><span><b>${R.jouees[id]||0}</b>parties</span><button data-coeur="${esc(id)}"><b>${R.fav.includes(id)?'❤️':'🤍'}</b>j'aime</button></div>
+    <button class="ac-ouvrir" data-jouer="${esc(id)}">▶ Jouer</button><p>Créée par ${p.cat==='moi'?esc(monNom()):'Light'}</p></div><div class="fi-img">${img.map(x=>`<img src="${x}" alt="">`).join('')}</div></div>
+   <h2>Artistes</h2><div class="fi-art">${art.map(([n],i)=>`<span class="${i<4?'fort':''}">${esc(n)}</span>`).join('')}</div>`)}
+/* l'onglet « Défi du jour » */
+async function pageDefi(){arrete();const d=R.defi[jour()];tableau='defi';
+  montre('defi',`<h1>Défi du jour <span>n°${numDefi()}</span></h1><p>Les mêmes 10 extraits pour tout le monde, une seule chance.</p><p class="rebours">${compteARebours()}</p>
+   ${d!=null?`<p class="fi-fait">Tu as marqué <b>${d} points</b> aujourd'hui.</p>`:'<button class="ac-ouvrir" data-a="defi">▶ Jouer le défi</button>'}<div class="corps"><p>Chargement…</p></div>`);
+  try{const c=await client(),{data,error}=await c.rpc('bt_classement',{p_tableau:'defi',p_joueur:monId()});if(error)throw error;if(ecran!=='defi')return;
+    const l=(data.liste||[]).slice(0,3),m=j=>j?`<div class="m${j.rang}${j.moi?' moi':''}"><i>${['🥇','🥈','🥉'][j.rang-1]}</i><span>${esc(j.avatar)}</span><b>${esc(j.pseudo)}</b><strong>${Number(j.points)}</strong><small>pts</small></div>`:'';
+    $('.corps').innerHTML=l.length?`<h2>${data.joueurs} joueur${data.joueurs>1?'s l\'ont':' l\'a'} fini</h2><div class="podium-bt">${m(l[1])}${m(l[0])}${m(l[2])}</div><button data-a="classement-bt">Voir tout le classement</button>`:'<p>Personne ne l\'a encore fini. Sois le premier !</p>'}
+  catch(e){if(ecran==='defi')$('.corps').innerHTML='<p>Classement indisponible : vérifie Internet.</p>'}}
+function quetes(){arrete();montre('quetes',`<h1>Quêtes d'hiver</h1><p>Finis les trois quêtes pour débloquer le cadre d'hiver sur ton profil.</p>
+  <div class="qt">${QUETES.map(([k,t,n])=>`<div class="${quete(k)>=n?'ok':''}"><b>${quete(k)>=n?'✅ ':''}${t}</b><span>${Math.min(n,quete(k))} / ${n}</span><u><s style="width:${Math.min(100,quete(k)/n*100)}%"></s></u></div>`).join('')}</div>`)}
+function profil(){arrete();const xp=R.xp||0,n=niveau(xp),bas=(n-1)**2*100,haut=n**2*100;
+  montre('profil',`<div class="pr ${faites()===QUETES.length?'cadre':''}"><span>${esc(monAvatar())}</span></div><h1>${esc(monNom())}</h1><p>Niveau ${n} · ${titre(n)}</p><u class="pr-barre"><s style="width:${Math.min(100,(xp-bas)/(haut-bas)*100)}%"></s></u><p>${xp} / ${haut} XP</p>
+   <div class="st-stats"><div><b>${quete('parties')}</b><span>parties</span></div><div><b>${quete('rep')}</b><span>réponses trouvées</span></div><div><b>${R.record||0}</b><span>meilleur score</span></div><div><b>${faites()}/${QUETES.length}</b><span>quêtes</span></div></div>
+   <div class="bloc"><h3>Ton pseudo dans les salles</h3><input id="bt-nom" maxlength="16" value="${esc(monNom())}" aria-label="Ton pseudo"></div>`);majXp()}
+async function majXp(){try{const c=await client(),{data}=await c.rpc('bt_classement',{p_tableau:'tout',p_joueur:monId()});const xp=data&&data.moi&&+data.moi.xp;if(xp>=0&&xp!==R.xp){R.xp=xp;sauve();const b=$('.bt-niv');if(b)b.textContent='⭐ Niv. '+niveau(xp);if(ecran==='profil')profil()}}catch(e){}}
+/* combien de personnes ont le blind test ouvert en ce moment */
+const majLigne=()=>{const p=$('.ac-ligne');if(p)p.textContent=enLigne?'● '+enLigne+' joueur'+(enLigne>1?'s':'')+' en ligne':''};
+async function ligne(){majLigne();if(veille)return;veille=true;try{const c=await client();if(!dlg.open){veille=null;return}const cle=Math.random().toString(36).slice(2),k=c.channel('light-bt-ligne',{config:{presence:{key:cle}}});veille=k;
+    k.on('presence',{event:'sync'},()=>{enLigne=Object.keys(k.presenceState()).length;majLigne()});k.subscribe(st=>{if(st==='SUBSCRIBED')k.track({})})}catch(e){veille=null}}
+function quitteLigne(){if(veille&&veille!==true&&sb)sb.removeChannel(veille);veille=null}
+function retient(j){if(!j||j.compte||!j.histo.length)return;j.compte=true;const q=R.q=R.q||{};q.parties=(q.parties||0)+1;q.rep=(q.rep||0)+j.histo.reduce((t,h)=>t+Object.keys(h.trouve).length,0);if(j.type==='defi')q.defis=(q.defis||0)+1;R.record=Math.max(R.record||0,j.total);sauve()}
 let pour='solo',F={cat:'',q:'',tri:'pop'};
 function choisir(p){pour=p;F={cat:'',q:'',tri:'pop'};playlists();
   montre('choix',`<h1>${salon?'Playlists':p==='salle'?'Ouvrir une salle':'Solo'}</h1>
@@ -6641,7 +6684,30 @@ function selection(){const l=playlists().filter(p=>R.sel.includes(p.id)),ok=R.mi
 function prend(id){if(!R.mix)R.sel=[id];else if(R.sel.includes(id))R.sel=R.sel.filter(x=>x!==id);else if(R.sel.length<10)R.sel=[...R.sel,id];else message('10 playlists au maximum.');
   sauve();dlg.querySelectorAll('.pl').forEach(c=>c.classList.toggle('on',R.sel.includes(c.dataset.pl)));selection()}
 const nouveauCode=()=>{const L='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return Array.from({length:4},()=>L[Math.random()*L.length|0]).join('')};
-const annonce=()=>envoie('reglage',{mode:salon.mode,noms:noms()});
+/* options en plus : cooldowns, indices, etc. */
+const DEF={cool:0,gel:'non',geld:3,geln:3,essais:0,ecoute:0,indice:false,flou:false,depart:false,sugg:true,strict:false,malus:false,final:false,pause:6};
+function netO(x){const o={...DEF},v=x||{},entre=(k,a,b)=>{const n=Math.round(+v[k]);if(n>=a&&n<=b)o[k]=n};
+  entre('cool',0,10);entre('geld',1,10);entre('geln',1,99);entre('essais',0,10);entre('ecoute',0,30);entre('pause',3,15);
+  if(['non','hote','tous'].includes(v.gel))o.gel=v.gel;for(const k of ['indice','flou','depart','sugg','strict','malus','final'])if(typeof v[k]==='boolean')o[k]=v[k];return o}
+const opts=()=>netO(R.opt);
+const OUI={indice:['💡 Indice à mi-temps','Indice'],flou:['🖼️ Affiche floutée','Affiche floutée'],depart:['🎲 Départ au hasard','Départ au hasard'],sugg:['🔤 Propositions de noms','Propositions'],strict:['✍️ Sans faute permise','Sans faute'],malus:['➖ -25 par erreur','Malus'],final:['✨ Dernière manche ×2','Finale ×2']};
+function reglagesPlus(o){const pc=(k,l)=>`<div class="puces">${l.map(([v,n])=>`<button data-o="${k}" data-v="${v}" class="${o[k]==v?'on':''}">${n}</button>`).join('')}</div>`,
+  barre=(k,a,b,t)=>`<label class="s-barre"><input type="range" data-ob="${k}" min="${a}" max="${b}" step="1" value="${o[k]}" aria-label="${t}"><b>${o[k]?o[k]+' s':'Aucun'}</b></label>`;
+  return `<h4>⏳ Cooldown après une erreur</h4>${barre('cool',0,10,'Cooldown après une erreur')}
+    <h4>❄️ Qui peut geler un joueur</h4>${pc('gel',[['non','Personne'],['hote','Moi seul'],['tous','Tout le monde']])}
+    ${o.gel!=='non'?`<h4>Durée du gel</h4>${barre('geld',1,10,'Durée du gel')}<h4>Gels par joueur et par partie</h4>${pc('geln',[[1,'1'],[3,'3'],[5,'5'],[99,'∞']])}`:''}
+    <h4>Essais par manche</h4>${pc('essais',[[0,'∞'],[1,'1'],[3,'3'],[5,'5']])}
+    <h4>Durée de l'extrait</h4>${pc('ecoute',[[0,'Entier'],[1,'1 s'],[3,'3 s'],[5,'5 s'],[10,'10 s']])}
+    <h4>Pause entre les manches</h4>${pc('pause',[[3,'3 s'],[6,'6 s'],[10,'10 s']])}
+    <h4>Plus</h4><div class="puces">${Object.entries(OUI).map(([k,[n]])=>`<button data-ov="${k}" class="${o[k]?'on':''}">${n}</button>`).join('')}</div>`}
+function resume(o){const l=[];if(o.cool)l.push('⏳ Cooldown '+o.cool+' s');if(o.gel!=='non')l.push('❄️ Gel '+o.geld+' s · '+(o.gel==='hote'?'hôte':'tous'));if(o.essais)l.push(o.essais+' essai'+(o.essais>1?'s':''));if(o.ecoute)l.push('🎧 Extrait '+o.ecoute+' s');
+  for(const k in OUI)if(k!=='sugg'&&o[k])l.push(OUI[k][1]);if(!o.sugg)l.push('Sans propositions');return l.length?`<div class="s-devine"><h4>En plus</h4>${l.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
+const reglagesSalle=()=>({n:R.n,d:R.d,bonus:R.bonus,alea:R.alea,devine:R.devine,o:opts()});
+/* la carte de la playlist : six affiches, le nom et le nombre de morceaux */
+function fiche(){const l=choisies(),sons=[...new Set(l.flatMap(p=>p.sons))],vus=new Set(),img=[];
+  for(const x of melange(sons,hasard(l.map(p=>p.id).join()))){const c=x.anime||x.id;if(vus.has(c))continue;vus.add(c);img.push({anime:x.anime,md5:x.md5});if(img.length===6)break}
+  return {titre:l.length>1?'Mélange de '+l.length+' playlists':l[0].titre,total:sons.length,img,noms:l.map(p=>p.titre),id:l.length>1?'':l[0].id}}
+const annonce=()=>envoie('reglage',{mode:salon.mode,cfg:reglagesSalle(),pl:fiche()});
 function reglageSolo(){montre('reglages',`<h1>Solo</h1>${reglages()}<button class="gros" data-a="go">▶ Lancer la partie</button>`)}
 const compte=()=>{choisies().forEach(p=>R.jouees[p.id]=(R.jouees[p.id]||0)+1);sauve()};
 
@@ -6652,45 +6718,70 @@ function tire(n,r,listes){const l=[...new Set(listes.flatMap(p=>p.sons))],vus=ne
   for(const s of melange(l,r)){const c=s.anime||s.id;if(vus.has(c))b.push(s);else{vus.add(c);a.push(s)}}return a.concat(b).slice(0,n)}
 
 /* --- une partie --- */
-function partie(type,liste,d){debloque();J={type,liste,d,k:-1,total:0,serie:0,histo:[],scores:{},exclu:false,main:null};suivante()}
+function partie(type,liste,d){debloque();J={o:type==='defi'?netO():opts(),type,liste,d,k:-1,total:0,serie:0,histo:[],scores:{},exclu:false,main:null};suivante()}
 function solo(){compte();partie('solo',tire(R.n,Math.random,choisies()),R.d)}
 function defi(){const d=R.defi[jour()];if(d!=null)return montre('fin',`<h1>Défi du jour</h1><p>Tu l'as déjà joué : <b>${d} points</b>. Reviens demain.</p><button class="gros" data-a="accueil">Retour</button>`);partie('defi',tire(10,hasard('light'+jour()),[playlists()[0]]),20)}
 function suivante(){clearTimeout(attente);J.k++;if(J.k>=J.liste.length)return fin();manche(J.liste[J.k])}
-function manche(s){clearInterval(horloge);J.s=s;J.trouve={};J.gain=0;J.fini=false;J.exclu=false;J.main=null;J.t0=0;J.reste=J.d;
-  montre('jeu',`<div class="tete"><b>Manche ${J.k+1} / ${J.liste.length}</b><span class="pts">✨ ${J.total}</span><div class="bt-son"><button type="button" data-a="muet" aria-label="Couper ou remettre le son">${icone()}</button><input type="range" min="0" max="1" step=".05" value="${volume()}" aria-label="Volume"></div></div>
-  <div class="scene"><div class="pochette"><span>?</span></div><div class="temps"><u></u></div><div class="trouves">${champs(s).map(k=>`<div data-t="${k}"><small>${k==='anime'?'Animé':k==='titre'?'Titre':'Artiste'}</small><b>? ? ?</b></div>`).join('')}</div>
-  ${J.mode==='buzzer'?'<button class="buzz" data-a="buzz">BUZZ</button>':''}
-  <form autocomplete="off" ${J.mode==='buzzer'?'hidden':''}><input name="r" placeholder="${s.anime?'Nom de l\'animé, titre ou artiste…':'Titre ou artiste…'}" aria-label="Ta réponse"><button>Valider</button></form><div class="sugg"></div><p class="msg">Chargement de l'extrait…</p>
-  <div class="actions">${J.type==='amis'?'':`<button data-a="passe">⏭️ Passer</button>`}</div></div>
-  ${J.type==='amis'?'<aside class="rang"></aside>':''}`);
-  rang();const k=J.k,f=$('form');if(f&&!f.hidden)$('input').focus();
-  lance(s.id).then(ok=>{if(!ok||!J||J.k!==k||J.fini)return;J.t0=Date.now();message(J.mode==='buzzer'?'Buzze dès que tu sais !':'À toi !');marche()},
+function manche(s){clearInterval(horloge);debride();J.essais=0;J.indice=false;clearTimeout(coupure);J.coupe=false;J.s=s;J.trouve={};J.gain=0;J.fini=false;J.exclu=false;J.main=null;J.t0=0;J.reste=J.d;
+  const ami=J.type==='amis',p=ami?(salon.hote?fiche():salon.pl):J.type==='defi'?null:fiche(),n=J.liste.length;
+  const ecrit=$('.s-form input'),brouillon=ecrit?ecrit.value:'',dedans=!!ecrit&&document.activeElement===ecrit;
+  montre('jeu',`<div class="jeu ${J.mode==='buzzer'?'avec-buzzer':''}">
+   <header class="j-tete"><div class="j-pl">${p?`<div class="j-mini">${p.img.slice(0,4).map(x=>`<img src="${affiche(x)}" alt="">`).join('')}</div>`:'<div class="j-mini vide">📅</div>'}
+      <div><b>${esc(p?p.titre:J.type==='defi'?'Défi du jour':'Blind test')}</b><small>${ami?salon.code+' · '+Object.keys(salon.joueurs).length+' joueur'+(Object.keys(salon.joueurs).length>1?'s':''):J.type==='defi'?'Les mêmes pour tous':'Solo'}</small></div></div>
+    <div class="j-manche"><h2>Manche ${J.k+1} <span>/ ${n}</span>${J.o.final&&J.k===n-1?' <em>×2</em>':''}</h2><div class="j-pas">${Array.from({length:n},(_,i)=>`<i class="${i<J.k?'fait':i===J.k?'ici':''}"></i>`).join('')}</div></div>
+    <div class="j-droite"><div class="bt-son"><button type="button" data-a="muet" aria-label="Couper ou remettre le son">${icone()}</button><input type="range" min="0" max="1" step=".05" value="${volume()}" aria-label="Volume"></div><button data-a="accueil" class="j-quitter">Quitter</button></div></header>
+   <aside class="rang"></aside>
+   <main class="j-centre"><div class="j-disque"><div class="anneau"></div><div class="pochette">${J.o.flou?`<img class="flou" src="${affiche(s)}" alt="">`:''}<div class="sec"><b>${Math.ceil(J.d)}</b><small>secondes</small></div></div>${J.bonus===false?'':'<div class="bonus">⚡ Bonus ×2.0</div>'}</div>
+    <div class="trouves">${champs(s).map(k=>`<div data-t="${k}"><small>${k==='anime'?'Animé':k==='titre'?'Titre':'Artiste / groupe'}</small><em>${k===principal(s)?100:50}</em><b>? ? ?</b></div>`).join('')}</div>
+    <p class="msg">Chargement de l'extrait…</p>
+    ${J.mode==='buzzer'?'<button class="buzz" data-a="buzz" aria-label="Buzzer"><span class="bz-dome"><b>BUZZ</b></span></button>':''}
+    <form class="rep" autocomplete="off" ${J.mode==='buzzer'?'hidden':''}><input name="r" placeholder="Ta réponse…" aria-label="Ta réponse"><button>Valider</button></form><div class="sugg"></div>
+    <div class="actions">${!ami?'<button data-a="passe">⏭️ Passer</button>':salon.hote?'<button data-a="hote-passe">⏭️ Passer</button>':''}</div></main>
+   ${ami?'<section class="s-chat"><h2>Chat</h2><div class="s-fil" aria-live="polite"></div><form class="s-form" autocomplete="off"><input name="t" maxlength="200" placeholder="Envoyer un message…" aria-label="Message"><button aria-label="Envoyer">➤</button></form></section>':''}</div>`);
+  rang();fil();const k=J.k,f=$('form.rep'),dis=$('.s-form input');if(dis){dis.value=brouillon;if(dedans)dis.focus()}if(f&&!f.hidden&&!dedans)$('input[name=r]').focus();
+  lance(s.id).then(ok=>{if(!ok||!J||J.k!==k||J.fini)return;J.t0=Date.now();message(J.mode==='buzzer'?'Buzze dès que tu sais ! (ou barre d\'espace)':'À toi !');marche();
+    if(J.o.depart&&!J.o.ecoute)try{audio.currentTime=Math.round(hasard(s.id+'|'+k)()*10)}catch(e){}
+    if(J.o.ecoute)coupure=setTimeout(()=>{if(J&&J.k===k&&!J.fini){J.coupe=true;audio.pause()}},J.o.ecoute*1000)},
     ()=>{if(J&&J.k===k){message('Extrait indisponible, on passe.');if(!J.type.startsWith('amis')||salon?.hote)attente=setTimeout(()=>J.type==='amis'?hoteRevele():revele(),1500)}})}
 const message=t=>{const m=$('.msg');if(m)m.textContent=t};
 function marche(){clearInterval(horloge);let avant=Date.now();horloge=setInterval(()=>{if(!J||J.fini)return clearInterval(horloge);const n=Date.now();if(!J.main)J.reste-=(n-avant)/1000;avant=n;
-  const b=$('.temps u');if(b)b.style.width=Math.max(0,J.reste/J.d*100)+'%';
+  const part=Math.max(0,J.reste/J.d),d=$('.j-disque');if(d){d.style.setProperty('--p',part);const c=d.querySelector('.sec b');if(c)c.textContent=Math.max(0,Math.ceil(J.reste));const fl=d.querySelector('img.flou');if(fl)fl.style.filter=`blur(${(7+part*20).toFixed(1)}px)`;const m=d.querySelector('.bonus');if(m)m.textContent='⚡ Bonus ×'+(1+part).toFixed(1)}
+  if(J.o.indice&&!J.indice&&part<=.5){J.indice=true;for(const k of champs(J.s))if(!J.trouve[k]){const e=$(`[data-t="${k}"] b`);if(e)e.textContent=String(k==='anime'?J.s.anime:k==='titre'?J.s.t:J.s.a).replace(/(\S)(\S*)/g,(m,a,r)=>a+'·'.repeat(Math.min(r.length,10)))}}
   if(J.reste<=0){clearInterval(horloge);if(J.type!=='amis')revele();else if(salon.hote)hoteRevele()}},100)}
-function repond(texte){if(!J||J.fini||!J.t0||J.exclu)return false;const o=juge(texte,J.s),vite=Math.max(0,J.reste/J.d);let g=0;
+function repond(texte){if(!J||J.fini||!J.t0||J.exclu||J.bloque>Date.now()||(J.o.essais&&J.essais>=J.o.essais))return false;STRICT=J.o.strict;const o=juge(texte,J.s);STRICT=false;const vite=J.bonus===false?0:Math.max(0,J.reste/J.d);let g=0;
   for(const k of champs(J.s))if(o[k]&&!J.trouve[k]){J.trouve[k]=true;g+=k===principal(J.s)?100+Math.round(vite*100):50+Math.round(vite*25);
     const c=$(`[data-t="${k}"]`);if(c){c.classList.add('ok');c.querySelector('b').textContent=k==='anime'?J.s.anime:k==='titre'?J.s.t:J.s.a}}
-  if(!g)return false;J.gain+=g;J.total+=g;const p=$('.tete .pts');if(p)p.textContent='✨ '+J.total;message('✅ +'+g+' points');
-  if(J.type==='amis'){envoie('score',{pid:salon.moi,total:J.total,gain:J.gain,anime:!!J.trouve[principal(J.s)],k:J.k})}
-  else if(champs(J.s).every(k=>J.trouve[k]))revele();return true}
-function revele(){if(!J||J.fini)return;J.fini=true;clearInterval(horloge);const s=J.s,k=J.k;
+  if(!g){rate();return false}if(J.o.final&&J.k===J.liste.length-1)g*=2;J.gain+=g;J.total+=g;const p=$('.tete .pts');if(p)p.textContent='✨ '+J.total;message('✅ +'+g+' points');
+  if(J.type==='amis')envoieMoi();
+  else if(champs(J.s).every(k=>J.trouve[k]))revele();rang();return true}
+const envoieMoi=()=>envoie('score',{pid:salon.moi,total:J.total,gain:J.gain,anime:!!J.trouve[principal(J.s)],f:Object.keys(J.trouve),k:J.k});
+/* une mauvaise réponse : malus, essais comptés, cooldown */
+function rate(){const o=J.o;J.essais++;if(o.malus&&J.total>0){const m=Math.min(25,J.total);J.total-=m;J.gain-=m;if(J.type==='amis')envoieMoi();rang()}
+  if(o.essais&&J.essais>=o.essais){verrou(true);return}
+  if(o.cool&&J.mode!=='buzzer')bloque(o.cool,'⏳ Cooldown')}
+const champRep=()=>$('form.rep input[name=r]');
+function verrou(oui){const i=champRep(),b=$('form.rep button'),z=$('.buzz');if(i){i.disabled=oui;i.placeholder=oui?(J.o.essais&&J.essais>=J.o.essais?'Plus d\'essais pour cette manche':'Patiente…'):'Ta réponse…'}if(b)b.disabled=oui;if(z)z.disabled=oui||J.exclu||!!J.main}
+let libre=0,coupure=0;
+function debride(){clearInterval(libre);if(J)J.bloque=0;$('.jeu')?.classList.remove('gele')}
+function bloque(sec,texte,gel){if(!J||J.fini)return;clearInterval(libre);J.bloque=Math.max(J.bloque||0,Date.now()+sec*1000);const k=J.k;if(gel)$('.jeu')?.classList.add('gele');
+  const tic=()=>{if(!J||J.k!==k||J.fini)return debride();const r=Math.ceil((J.bloque-Date.now())/1000);
+    if(r>0){verrou(true);message(texte+' : '+r+' s')}else{debride();if(!(J.o.essais&&J.essais>=J.o.essais)){verrou(false);champRep()?.focus()}message(J.mode==='buzzer'?'Tu peux rebuzzer !':'À toi !')}};
+  tic();libre=setInterval(tic,200)}
+function revele(){if(!J||J.fini)return;J.fini=true;clearInterval(horloge);debride();clearTimeout(coupure);if(J.coupe){J.coupe=false;audio.play().catch(()=>{})}const s=J.s,k=J.k;
   J.histo.push({s,trouve:{...J.trouve},gain:J.gain});if(J.trouve[principal(s)])J.serie++;else J.serie=0;
   const p=$('.pochette');if(p){p.innerHTML=`<img src="${affiche(s)}" alt="">`;p.classList.add('vue')}
   for(const [c,v] of [['anime',s.anime],['titre',s.t],['artiste',s.a]]){const e=$(`[data-t="${c}"]`);if(e){e.querySelector('b').textContent=v;if(!J.trouve[c])e.classList.add('rate')}}
-  $('form')?.remove();$('.buzz')?.remove();$('.sugg')&&($('.sugg').innerHTML='');
+  $('form.rep')?.remove();$('.buzz')?.remove();$('.j-disque .bonus')?.remove();$('[data-a=hote-passe]')?.remove();$('.sugg')&&($('.sugg').innerHTML='');
   message(J.gain?'+'+J.gain+' points'+(J.serie>1?' · 🔥 '+J.serie+' d\'affilée':''):'Raté pour cette fois.');
   const a=$('.actions');if(a&&J.type!=='amis'){a.innerHTML=`<button class="gros" data-a="suite">${J.k+1>=J.liste.length?'🏁 Résultats':'⏩ Suivant'}</button>`;
-    attente=setTimeout(()=>{if(J&&J.k===k&&ecran==='jeu')suivante()},7000)}}
+    attente=setTimeout(()=>{if(J&&J.k===k&&ecran==='jeu')suivante()},(J.o.pause+1)*1000)}}
 function recap(){return `<ul class="recap">${J.histo.map(h=>`<li class="${h.trouve[principal(h.s)]?'ok':''}"><img src="${affiche(h.s)}" alt="" loading="lazy"><div><b>${esc(h.s.anime||h.s.t)}</b><small>${h.s.anime?esc(h.s.t)+' · ':''}${esc(h.s.a)}</small></div><em>+${h.gain}</em></li>`).join('')}</ul>`}
 function fin(){clearInterval(horloge);clearTimeout(attente);coupe();if(!J)return accueil();
   if(J.type==='defi'){R.defi={[jour()]:J.total};sauve()}
-  setTimeout(envoieScore,0);
+  retient(J);setTimeout(envoieScore,0);
   const bons=J.histo.filter(h=>h.trouve[principal(h.s)]).length;
   if(J.type==='amis'){const l=classement();return montre('fin',`<h1>Résultats</h1><div class="podium-bt">${l.slice(0,3).map((j,i)=>`<div class="m${i+1}"><i>${['🥇','🥈','🥉'][i]}</i><span>${esc(j.avatar)}</span><b>${esc(j.nom)}</b><strong>${j.total}</strong></div>`).join('')}</div>
-    ${l.slice(3).map((j,i)=>`<p>${i+4}. ${esc(j.avatar)} ${esc(j.nom)} — ${j.total}</p>`).join('')}<p class="envoi">Envoi au classement…</p><div class="actions">${salon.hote?'<button class="gros" data-a="rejouer">🔁 Rejouer</button>':'<p>L\'hôte peut relancer une partie.</p>'}<button data-a="accueil">Quitter</button></div>${recap()}`)}
+    ${l.slice(3).map((j,i)=>`<p>${i+4}. ${esc(j.avatar)} ${esc(j.nom)} — ${j.total}</p>`).join('')}<p class="envoi">Envoi au classement…</p><div class="actions">${salon.hote?'<button class="gros" data-a="rejouer">🔁 Rejouer</button><button data-a="s-retour">⚙️ Retour à la salle</button>':'<p>L\'hôte peut relancer une partie.</p>'}<button data-a="accueil">Quitter</button></div>${recap()}`)}
   montre('fin',`<h1>${J.total} points</h1><p>${bons} extrait${bons>1?'s':''} trouvé${bons>1?'s':''} sur ${J.histo.length}</p><p class="envoi">${J.histo.length?'Envoi au classement…':''}</p><div class="actions">${J.type==='solo'?'<button class="gros" data-a="go">🔁 Rejouer</button>':''}<button data-a="accueil">Retour</button></div>${recap()}`)}
 function arrete(){clearInterval(horloge);clearTimeout(attente);clearInterval(rebours);coupe();J=null;quitte()}
 
@@ -6732,15 +6823,16 @@ function amis(msg){arrete();montre('amis',`<h1>Rejoindre</h1><p class="msg">${ms
   <div class="bloc"><h3>Ton pseudo</h3><input id="bt-nom" maxlength="16" value="${esc(monNom())}" aria-label="Ton pseudo">
   <h3>Code de la salle</h3><div class="ligne"><input id="bt-code" maxlength="4" placeholder="CODE" aria-label="Code du salon"><button class="gros" data-a="rejoindre">Rejoindre</button></div>
   </div>`)}
-async function entre(code,hote){debloque();const n=($('#bt-nom')?.value||'').trim();if(n){R.nom=n;sauve()}message('Connexion…');
+async function entre(code,hote){debloque();charge();const n=($('#bt-nom')?.value||'').trim();if(n){R.nom=n;sauve()}message('Connexion…');
   try{const c=await client();const moi=Math.random().toString(36).slice(2,10);
-    salon={code,hote,moi,mode:'classique',joueurs:{},canal:c.channel('light-bt-'+code,{config:{broadcast:{self:true},presence:{key:moi}}}),vuHote:false};
+    salon={code,hote,moi,mode:voulu||'classique',joueurs:{},chat:[],vus:new Set([moi]),edite:false,canal:c.channel('light-bt-'+code,{config:{broadcast:{self:true},presence:{key:moi}}}),vuHote:false};
     const k=salon.canal;
     k.on('presence',{event:'sync'},()=>{if(salon?.canal!==k)return;const e=k.presenceState();salon.joueurs={};for(const id in e)salon.joueurs[id]=e[id][0];
       const h=Object.values(salon.joueurs).some(j=>j.hote);if(h)salon.vuHote=true;
       if(!salon.hote&&salon.vuHote&&!h){salon.vuHote=false;return amis('L\'hôte a quitté le salon.')}
       if(ecran==='lobby')lobby();else rang()});
-    k.on('presence',{event:'join'},()=>{if(salon?.hote&&salon.canal===k)annonce()});
+    k.on('presence',{event:'join'},p=>{if(salon?.canal!==k)return;for(const j of (p&&p.newPresences)||[]){const cle=p.key;if(!salon.vus.has(cle)){salon.vus.add(cle);dit_chat({info:(j.nom||'Quelqu\'un')+' a rejoint la salle'})}}
+      if(salon.hote)annonce()});
     k.on('broadcast',{event:'*'},m=>{if(salon?.canal===k)recoit(m.event,m.payload)});
     k.subscribe(async st=>{if(salon?.canal!==k)return;if(st==='SUBSCRIBED'){await k.track({nom:monNom(),avatar:monAvatar(),hote});lobby();
         if(!hote)setTimeout(()=>{if(salon?.canal===k&&!salon.vuHote&&ecran==='lobby')amis('Aucun salon avec le code '+code+'.')},4000)}
@@ -6748,38 +6840,79 @@ async function entre(code,hote){debloque();const n=($('#bt-nom')?.value||'').tri
   catch(e){amis('Connexion impossible : vérifie Internet.')}}
 function quitte(){if(salon){const c=salon.canal;salon=null;if(sb&&c)sb.removeChannel(c)}}
 const envoie=(event,payload)=>salon?.canal.send({type:'broadcast',event,payload:payload||{}});
-function lobby(){const l=Object.values(salon.joueurs);
-  montre('lobby',`<h1>Salon <span class="code">${salon.code}</span></h1><p>Donne ce code à tes amis : Blind test → Rejoindre.</p><button data-a="copier">📋 Copier le code</button>
-  <div class="joueurs">${l.map(j=>`<div><span>${esc(j.avatar)}</span><b>${esc(j.nom)}</b>${j.hote?'<small>hôte</small>':''}</div>`).join('')}</div>
-  ${salon.hote?`<div class="bloc"><h3>Mode</h3><div class="puces"><button data-m="classique" class="${salon.mode==='classique'?'on':''}">⌨️ Classique</button><button data-m="buzzer" class="${salon.mode==='buzzer'?'on':''}">🔔 Buzzer</button></div></div>${reglages()}<button class="gros" data-a="demarre">▶ Lancer la partie</button>`
-  :`${etiquettes(salon.noms||[])}<p class="msg">${salon.mode==='buzzer'?'🔔 Mode buzzer':'⌨️ Mode classique'} · en attente de l'hôte…</p>`}`)}
-function demarre(){compte();const l=tire(R.n,Math.random,choisies());salon.liste=l;salon.k=0;envoie('debut',{mode:salon.mode,d:R.d,n:l.length});setTimeout(hoteManche,400)}
+const MODES_SALLE={classique:['🎵','Classique','Sans limite'],buzzer:['🔔','Buzzer','Le premier qui buzze répond'],duel:['⚔️','Duel','1 contre 1']};
+const DEVINE={artiste:'Artiste / groupe',titre:'Titre',anime:'Animé'};
+const pose=(sel,h)=>{const e=$(sel);if(e&&e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
+const lienSalle=()=>(location.protocol.startsWith('http')&&!/^(localhost|127\.)/.test(location.hostname)?location.origin+location.pathname:'https://xefs.github.io/Light-2/')+'?salle='+salon.code;
+function lobby(){if(!salon)return;const l=Object.entries(salon.joueurs),hote=salon.hote,chef=l.find(([,j])=>j.hote);
+  if(ecran!=='lobby'||!$('.salle'))montre('lobby',`<div class="salle">
+    <header class="s-tete"><button data-a="retour" class="s-retour" aria-label="Retour">←</button><div class="s-nom"><h1></h1><small><i></i>En attente · sur invitation</small></div>
+      <div class="s-code"><b>${salon.code}</b><button data-a="s-partage">🔗 Partager</button></div><button data-a="s-inviter" class="s-inviter">👥 Inviter des amis</button></header>
+    <div class="s-gauche"><section class="s-pl"></section><section class="s-reg"></section></div>
+    <div class="s-centre"><div class="s-modes"></div><section class="s-salle-joueurs"><h2>Joueurs <em></em></h2><div class="s-joueurs"></div><div class="s-lancer"></div><p class="msg"></p></section></div>
+    <section class="s-chat"><h2>Chat</h2><div class="s-fil" aria-live="polite"></div><form class="s-form" autocomplete="off"><input name="t" maxlength="200" placeholder="Envoyer un message…" aria-label="Message"><button aria-label="Envoyer">➤</button></form></section></div>`);
+  $('.s-nom h1').textContent='Salle de '+(chef?chef[1].nom:'…');
+  const p=hote?fiche():salon.pl,cfg=hote?reglagesSalle():salon.cfg;
+  pose('.s-pl',p?`<div class="s-affiches">${p.img.map(x=>`<img src="${affiche(x)}" alt="">`).join('')}</div>
+    <div class="s-titre"><h2>${esc(p.titre)}</h2>${p.id?`<button data-a="s-coeur" data-id="${esc(p.id)}" aria-label="Favorite">${R.fav.includes(p.id)?'❤️':'🤍'}</button>`:''}</div>
+    <p>${Number(p.total)||0} morceaux</p>${p.noms.length>1?etiquettes(p.noms):''}${hote?'<button data-a="changer" class="s-blanc">🔀 Changer</button>':''}`:'<p>Playlist choisie par l\'hôte…</p>');
+  pose('.s-reg',cfg?`<div class="s-ligne"><h3>Réglages</h3>${hote?`<button data-a="s-modifier">${salon.edite?'✔ Terminé':'▾ Modifier'}</button>`:''}</div>
+    ${hote&&salon.edite?`<h4>Temps par manche</h4>${puces('d',[[10,'10 s'],[20,'20 s'],[25,'25 s'],[30,'30 s']])}<h4>Manches</h4>${puces('n',[[5,'5'],[10,'10'],[20,'20'],[30,'30']])}
+      <h4>Options</h4><div class="puces"><button data-oui="bonus" class="${cfg.bonus?'on':''}">⚡ Bonus vitesse</button><button data-oui="alea" class="${cfg.alea?'on':''}">🔀 Ordre aléatoire</button></div>
+      <h4>À deviner</h4><div class="puces">${Object.entries(DEVINE).map(([k,n])=>`<button data-dev="${k}" class="${cfg.devine.includes(k)?'on':''}">${n}</button>`).join('')}</div>${reglagesPlus(netO(cfg.o))}`
+    :`<div class="s-puces"><span><b class="a">${+cfg.d} s</b>par manche</span><span><b class="b">${+cfg.n}</b>manches</span><span><b class="c">⚡</b>${cfg.bonus?'Bonus vitesse':'Sans bonus'}</span><span><b class="d">🔀</b>${cfg.alea?'Ordre aléatoire':'Dans l\'ordre'}</span></div>
+      <div class="s-devine"><h4>À deviner</h4>${Object.entries(DEVINE).filter(([k])=>cfg.devine.includes(k)).map(([k,n])=>`<span class="${k}">${n}</span>`).join('')}</div>${resume(netO(cfg.o))}`}`:'');
+  pose('.s-modes',Object.entries(MODES_SALLE).map(([k,[i,n,d]])=>`<button class="m-${k} ${salon.mode===k?'on':''}" data-m="${k}" ${hote?'':'disabled'}><i>${i}</i><b>${n}</b><small>${d}</small></button>`).join(''));
+  $('.s-salle-joueurs h2 em').textContent=l.length;
+  const places=Math.max(l.length,salon.mode==='duel'?2:8);
+  pose('.s-joueurs',l.map(([id,j])=>`<div class="s-j">${j.hote?'<u>👑</u>':''}${hote&&id!==salon.moi?`<button class="s-ote" data-ote="${esc(id)}" aria-label="Retirer ce joueur">✕</button>`:''}<span>${esc(j.avatar)}</span>${id===salon.moi?'<small>Toi</small>':''}<b>${esc(j.nom)}</b></div>`).join('')+'<button class="s-vide" data-a="s-inviter" aria-label="Inviter un ami">+</button>'.repeat(places-l.length));
+  const bloque=salon.mode==='duel'&&l.length!==2;
+  pose('.s-lancer',hote?`<button class="s-go" data-a="demarre" ${bloque?'disabled':''}>▶ Lancer la partie</button>${bloque?'<small>Le duel se joue à 2.</small>':''}`:'<p>En attente de l\'hôte 👑…</p>');
+  fil()}
+function fil(){const f=$('.s-fil');if(!f||!salon)return;const h=salon.chat.map(m=>m.info?`<p class="info">● ${esc(m.info)}</p>`:`<p class="${m.pid===salon.moi?'moi':''}"><b>${esc(salon.joueurs[m.pid]?.avatar||'')} ${esc(salon.joueurs[m.pid]?.nom||'?')}</b>${esc(m.t)}</p>`).join('');
+  if(f.dataset.h!==h){f.dataset.h=h;f.innerHTML=h;f.scrollTop=f.scrollHeight}}
+function dit_chat(m){if(!salon)return;salon.chat.push(m);if(salon.chat.length>80)salon.chat.shift();fil()}
+function copie_texte(b,texte){const ok=()=>{b.dataset.avant=b.dataset.avant||b.textContent;b.textContent='✅ Copié';setTimeout(()=>{if(b.isConnected)b.textContent=b.dataset.avant},1600)};
+  (navigator.clipboard?navigator.clipboard.writeText(texte):Promise.reject()).then(ok,()=>message('Copie ce texte : '+texte))}
+function demarre(){if(salon.mode==='duel'&&Object.keys(salon.joueurs).length!==2)return message('Le duel se joue à 2.');compte();
+  const l=R.alea?tire(R.n,Math.random,choisies()):[...new Set(choisies().flatMap(p=>p.sons))].slice(0,R.n);
+  salon.liste=l;salon.k=0;envoie('debut',{mode:salon.mode,d:R.d,n:l.length,bonus:R.bonus,devine:R.devine,o:opts()});setTimeout(hoteManche,400)}
 function hoteManche(){if(!salon?.hote)return;const s=salon.liste[salon.k];if(!s)return envoie('fin');envoie('manche',{k:salon.k,s})}
 function hoteRevele(){if(!salon?.hote||!J||J.fini||salon.revele===J.k)return;salon.revele=J.k;envoie('revele',{k:J.k});const k=salon.k;
-  setTimeout(()=>{if(salon?.hote&&salon.k===k){salon.k++;hoteManche()}},6000)}
+  setTimeout(()=>{if(salon?.hote&&salon.k===k){salon.k++;hoteManche()}},(J.o.pause||6)*1000)}
 function recoit(e,p){
-  if(e==='reglage'){if(!salon.hote){salon.mode=p.mode;salon.noms=p.noms;if(ecran==='lobby')lobby()}return}
-  if(e==='debut'){salon.mode=p.mode;salon.revele=-1;J={type:'amis',mode:p.mode,liste:Array(p.n),d:p.d,k:0,total:0,serie:0,histo:[],scores:{}};montre('attente','<h1>C\'est parti !</h1>');return}
+  if(e==='reglage'){if(!salon.hote){salon.mode=p.mode;salon.cfg=p.cfg;salon.pl=p.pl;if(ecran==='lobby')lobby()}return}
+  if(e==='chat'){const t=String(p.t||'').trim().slice(0,200);if(t)dit_chat({pid:String(p.pid),t});return}
+  if(e==='exclure'){if(p.pid===salon.moi&&!salon.hote)amis('L\'hôte t\'a retiré de la salle.');return}
+  if(e==='salle'){clearInterval(horloge);clearTimeout(attente);coupe();J=null;lobby();return}
+  if(e==='debut'){salon.mode=p.mode;salon.revele=-1;J={o:netO(p.o),gels:{},type:'amis',mode:p.mode,bonus:p.bonus,devine:p.devine,liste:Array(p.n),d:p.d,k:0,total:0,serie:0,histo:[],scores:{}};montre('attente','<h1>C\'est parti !</h1>');return}
   if(!J||J.type!=='amis')return;
   if(e==='manche'){J.k=p.k;manche(p.s)}
   else if(e==='score'){J.scores[p.pid]=p;rang();if(salon.hote&&!J.fini){const tous=Object.keys(salon.joueurs).every(id=>J.scores[id]?.k===J.k&&J.scores[id].anime);if(p.k===J.k&&(J.mode==='buzzer'?p.anime:tous))hoteRevele()}}
   else if(e==='buzz'){if(salon.hote&&!J.fini&&!J.main&&!(J.exclus||[]).includes(p.pid)){J.main=p.pid;envoie('main',{pid:p.pid,k:J.k});clearTimeout(salon.delai);const k=J.k;salon.delai=setTimeout(()=>{if(J&&J.k===k&&J.main===p.pid)envoie('rate',{pid:p.pid,k})},9000)}}
-  else if(e==='main'&&p.k===J.k&&!J.fini){J.main=p.pid;audio.pause();const moi=p.pid===salon.moi,f=$('form'),b=$('.buzz');if(b)b.disabled=true;if(f){f.hidden=!moi;if(moi)$('input').focus()}
+  else if(e==='main'&&p.k===J.k&&!J.fini){J.main=p.pid;audio.pause();sonne();b_allume(true);$('.jeu')?.classList.toggle('amoi',p.pid===salon.moi);const moi=p.pid===salon.moi,f=$('form.rep'),b=$('.buzz');if(b)b.disabled=true;if(f){f.hidden=!moi;if(moi)$('input[name=r]').focus()}
     message(moi?'À toi : tu as 9 secondes !':'🔔 '+(salon.joueurs[p.pid]?.nom||'Quelqu\'un')+' a buzzé…')}
-  else if(e==='rate'&&p.k===J.k&&!J.fini){clearTimeout(salon.delai);J.main=null;(J.exclus=J.exclus||[]).push(p.pid);if(p.pid===salon.moi)J.exclu=true;audio.play().catch(()=>{});
-    const f=$('form'),b=$('.buzz');if(f)f.hidden=true;if(b)b.disabled=J.exclu;$('.sugg').innerHTML='';message(J.exclu?'Raté, tu attends la manche suivante.':'Raté ! À vous de buzzer.');
-    if(salon.hote&&J.exclus.length>=Object.keys(salon.joueurs).length)hoteRevele()}
+  else if(e==='rate'&&p.k===J.k&&!J.fini){clearTimeout(salon.delai);J.main=null;b_allume(false);$('.jeu')?.classList.remove('amoi');const attend=J.o.cool;if(!attend){(J.exclus=J.exclus||[]).push(p.pid);if(p.pid===salon.moi)J.exclu=true}if(!J.coupe)audio.play().catch(()=>{});
+    const f=$('form.rep'),b=$('.buzz');if(f)f.hidden=true;if(b)b.disabled=J.exclu;$('.sugg').innerHTML='';message(J.exclu?'Raté, tu attends la manche suivante.':'Raté ! À vous de buzzer.');if(attend&&p.pid===salon.moi&&!(J.o.essais&&J.essais>=J.o.essais))bloque(attend,'⏳ Cooldown');
+    if(salon.hote&&(J.exclus||[]).length>=Object.keys(salon.joueurs).length)hoteRevele()}
+  else if(e==='gel'&&p.k===J.k&&!J.fini){const qui=salon.joueurs[p.par],cible=salon.joueurs[p.pid],o=J.o;J.gels=J.gels||{};
+    if(!qui||!cible||o.gel==='non'||(o.gel==='hote'&&!qui.hote)||(J.gels[p.par]||0)>=o.geln)return;J.gels[p.par]=(J.gels[p.par]||0)+1;rang();
+    if(p.pid===salon.moi){tchak();bloque(o.geld,'❄️ '+qui.nom+' t\'a gelé',true)}else message('❄️ '+qui.nom+' a gelé '+cible.nom)}
   else if(e==='revele'&&p.k===J.k){clearTimeout(salon.delai);revele();J.main=null;J.exclus=[];rang()}
   else if(e==='fin')fin()}
 const classement=()=>Object.entries(salon.joueurs).map(([id,j])=>({...j,id,total:J?.scores[id]?.total||0,anime:J?.scores[id]?.anime})).sort((a,b)=>b.total-a.total);
-function rang(){const r=$('.rang');if(!r||!salon||!J)return;r.innerHTML='<h3>Classement</h3>'+classement().map((j,i)=>`<div class="${j.id===salon.moi?'moi':''}"><i>${i+1}</i><span>${esc(j.avatar)}</span><b>${esc(j.nom)}</b><strong>${j.total}</strong></div>`).join('')}
+function rang(){const r=$('.rang');if(!r||!J||!J.s)return;const ami=J.type==='amis'&&salon;
+  const l=ami?classement():[{id:'moi',nom:monNom(),avatar:monAvatar(),total:J.total}];
+  const reste=ami&&J.o.gel!=='non'&&(J.o.gel==='tous'||salon.hote)?J.o.geln-((J.gels||{})[salon.moi]||0):0;
+  r.innerHTML=l.map((j,i)=>{const moi=!ami||j.id===salon.moi,sc=ami&&J.scores[j.id],f=moi?Object.keys(J.trouve):sc&&sc.k===J.k&&Array.isArray(sc.f)?sc.f:[];
+    return `<div class="${moi?'moi':''}"><i>${i+1}</i><span>${esc(j.avatar)}</span><p><b>${esc(j.nom)}</b>${moi?'<small>Toi</small>':''}<u>${champs(J.s).map(k=>`<s class="${f.includes(k)?'on':''}"></s>`).join('')}</u></p><strong>${Number(j.total)||0}</strong>${!moi&&reste>0?`<button class="gel" data-gel="${esc(j.id)}" title="Geler ${J.o.geld} s">❄️ Geler${J.o.geln<99?' ('+reste+')':''}</button>`:''}</div>`}).join('')}
 
 /* --- le studio : fabriquer ses playlists --- */
 let cree=null,trouves=[],nq=0,apercu=null;
 const jsonp=url=>new Promise((ok,ko)=>{const f='btst'+(++nq),s=document.createElement('script');const fin=()=>{clearTimeout(t);s.remove();delete window[f]};
   const t=setTimeout(()=>{fin();ko()},9000);window[f]=d=>{fin();d&&!d.error?ok(d):ko()};s.onerror=()=>{fin();ko()};s.src=url+(url.includes('?')?'&':'?')+'output=jsonp&callback='+f;document.head.append(s)});
 const court=v=>String(v||'').slice(0,100);
-const propre=x=>Number.isSafeInteger(+x.id)&&+x.id>0?{id:+x.id,t:court(x.t),a:court(x.a),md5:/^[a-f0-9]{32}$/.test(x.md5)?x.md5:'',an:+x.an||0,anime:court(x.anime),al:court(x.al),type:'perso'}:null;
+const propre=x=>Number.isSafeInteger(+x.id)&&+x.id>0?{id:+x.id,t:court(x.t),a:court(x.a),md5:/^[a-f0-9]{32}$/.test(x.md5)?x.md5:'',an:+x.an||0,anime:court(x.anime),al:court(x.al),at:court(x.at),aa:court(x.aa),type:'perso'}:null;
 const deDeezer=d=>propre({id:d.id,t:d.title_short||d.title,a:d.artist?.name,md5:d.md5_image});
 const uid=()=>'p:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const dit=t=>{const m=$('.st-msg');if(m)m.textContent=t};
@@ -6789,40 +6922,119 @@ function studio(){cree=null;if(apercu){coupe();apercu=null}const l=R.perso||(R.p
   <h3>Importer</h3><div class="ligne"><input data-f="import" placeholder="Lien d'une playlist Deezer, ou code d'un ami" aria-label="Lien Deezer ou code"><button data-st="importer">Importer</button></div><p class="st-msg"></p></div>
   <div class="grille-pl">${l.map(x=>`<div class="pl" data-st="ouvre" data-id="${esc(x.id)}" role="button" tabindex="0"><div class="mosaique">${x.s.slice(0,4).map(s=>`<img src="${affiche(s)}" alt="">`).join('')}</div>
    <em>${x.s.length<MINI?'À compléter':'Prête'}</em><div class="infos"><b>${esc(x.nom)}</b><small>${x.s.length} morceau${x.s.length>1?'x':''}</small></div></div>`).join('')}</div>`)}
-function edite(x){cree=x;trouves=[];
-  montre('edit',`<h1>${esc(x.nom)}</h1><div class="bloc"><h3>Nom</h3><input data-f="nom" maxlength="30" value="${esc(x.nom)}" aria-label="Nom de la playlist">
-  <h3>Ajouter des morceaux</h3><div class="ligne"><input data-f="cherche" placeholder="Animé, titre, artiste ou lien Deezer" aria-label="Chercher un morceau"><button class="gros" data-st="cherche">Chercher</button></div>
-  <p class="st-msg"></p><ul class="st-res"></ul></div>
-  <div class="st-barre"></div><ol class="st-liste"></ol>`);pistes()}
-function pistes(){const x=cree,ok=x.s.length>=MINI;
-  $('.st-barre').innerHTML=`<b>${x.s.length} morceau${x.s.length>1?'x':''}</b>${ok?'':`<span>Encore ${MINI-x.s.length} pour pouvoir jouer.</span>`}
-   <button class="gros" data-st="solo" ${ok?'':'disabled'}>▶ Solo</button><button class="gros" data-st="salle" ${ok?'':'disabled'}>🚪 Ouvrir une salle</button>
-   <button data-st="partage" ${x.s.length?'':'disabled'}>📤 Copier le code à partager</button><button data-st="supprime">🗑️ Supprimer</button>`;
-  $('.st-liste').innerHTML=x.s.map((s,i)=>`<li data-i="${i}"><button data-st="ecoute" aria-label="Écouter">▶</button><img src="${affiche(s)}" alt="" loading="lazy">
-   <label>Animé, film, série (facultatif)<input data-f="anime" value="${esc(s.anime)}" maxlength="100"></label><label>Titre<input data-f="t" value="${esc(s.t)}" maxlength="100"></label>
-   <label>Artiste<input data-f="a" value="${esc(s.a)}" maxlength="100"></label><label>Autres réponses acceptées<input data-f="al" value="${esc(s.al||'')}" maxlength="100" placeholder="séparées par des virgules"></label>
-   <button data-st="retire" aria-label="Retirer">✖</button></li>`).join('')}
-function resultats(){const ul=$('.st-res');if(!ul)return;ul.innerHTML=trouves.map((s,i)=>{const deja=cree.s.some(x=>x.id===s.id);
+let choisi=0,coches=new Set(),filtre='',ongletSt='morceaux',voit='',sansExtrait=null,tire_i=-1;
+function edite(x){cree=x;trouves=[];choisi=0;coches=new Set();filtre='';ongletSt='morceaux';voit='';sansExtrait=null;
+  montre('edit',`<header class="st-tete"><button data-st="accueil" class="st-rond" aria-label="Retour">←</button><div class="st-mini"></div>
+    <div class="st-nom"><input data-f="nom" maxlength="30" value="${esc(x.nom)}" aria-label="Nom de la playlist"><small></small></div>
+    <div class="st-jouer"></div></header>
+  <nav class="st-onglets"></nav>
+  <div class="st-corps-m"><div class="st-outils"><button data-st="alias">⚡ Générer les alias</button><button data-st="doublons">🔍 Vérifier les doublons</button><button data-st="extraits">🎧 Vérifier les extraits</button><button data-st="liste" class="st-imp">📋 Importer une liste ou Spotify</button></div>
+  <div class="st-import" hidden><p><b>Depuis Spotify :</b> va sur exportify.net (un site indépendant), connecte ton compte, télécharge ta playlist en CSV et choisis le fichier ici. <b>Sinon</b>, colle tes titres, un par ligne : <i>Artiste - Titre</i>.</p>
+    <textarea data-f="liste" rows="5" placeholder="LiSA - Gurenge&#10;YOASOBI - Idol" aria-label="Liste de titres"></textarea>
+    <div><label class="st-fichier">📄 Choisir un fichier CSV ou texte<input type="file" accept=".csv,.txt,text/csv,text/plain" hidden></label><button data-st="liste-ok" class="gros">Importer</button></div></div>
+  <p class="st-msg"></p><div class="st-alertes"></div>
+  <div class="st-deux"><div class="st-gauche">
+    <div class="st-ajout"><b>＋</b><input data-f="cherche" placeholder="Ajoute un morceau ou colle un lien…" aria-label="Chercher un morceau"><button data-st="cherche" class="gros">Chercher</button></div>
+    <ul class="st-res"></ul>
+    <section class="st-boite"><div class="st-filtre"><input data-f="filtre" type="search" placeholder="Filtrer les morceaux…" aria-label="Filtrer les morceaux"><button data-st="ote-coches" hidden></button><span></span></div><ol class="st-liste"></ol></section>
+  </div><aside class="st-detail"></aside></div></div>
+  <div class="st-stats" hidden></div>`);pistes()}
+const doubles=()=>{const vus=new Set(),d=new Set();for(const s of cree.s){const c=net(s.t)+'|'+net(s.a);if(vus.has(c))d.add(s.id);else vus.add(c)}return d};
+function visibles(){const q=net(filtre),d=voit==='doublons'?doubles():null;
+  return cree.s.map((s,i)=>[s,i]).filter(([s])=>(!q||net(s.t+' '+s.a+' '+s.anime).includes(q))&&(voit!=='doublons'||d.has(s.id))&&(voit!=='extraits'||sansExtrait?.has(s.id)))}
+function entete(){const x=cree,n=x.s.length,ok=n>=MINI,j=R.jouees[x.id]||0;
+  $('.st-mini').innerHTML=x.s.slice(0,4).map(s=>`<img src="${affiche(s)}" alt="">`).join('');
+  $('.st-nom small').textContent=n+' morceau'+(n>1?'x':'')+' · '+(j?j+' partie'+(j>1?'s':''):'jamais jouée')+(ok?'':' · encore '+(MINI-n)+' pour jouer');
+  const h=`<button class="st-go" data-st="solo" ${ok?'':'disabled'}>▶ Jouer</button><button data-st="partage" ${n?'':'disabled'} title="Copier le code à partager">📤 Partager</button><button data-st="supprime" title="Supprimer la playlist">🗑️</button>`,z=$('.st-jouer');if(z.dataset.h!==h){z.dataset.h=h;z.innerHTML=h}
+  $('.st-onglets').innerHTML=[['morceaux','Morceaux <em>'+n+'</em>'],['stats','Stats']].map(([k,t])=>`<button data-st="onglet" data-k="${k}" class="${k===ongletSt?'on':''}">${t}</button>`).join('');
+  const d=doubles().size,e=sansExtrait?cree.s.filter(s=>sansExtrait.has(s.id)).length:0;
+  $('.st-alertes').innerHTML=(e?`<div class="rouge"><b>● ${e} morceau${e>1?'x':''} sans extrait</b><button data-st="extraits">Retenter</button><button data-st="voir" data-k="extraits">${voit==='extraits'?'Tout voir':'Voir'}</button><button data-st="ote-extraits">Supprimer</button></div>`:'')
+    +(d?`<div><b>● ${d} doublon${d>1?'s':''}</b><button data-st="voir" data-k="doublons">${voit==='doublons'?'Tout voir':'Voir'}</button><button data-st="ote-doublons">Supprimer</button></div>`:'');
+  $('.st-corps-m').hidden=ongletSt!=='morceaux';const st=$('.st-stats');st.hidden=ongletSt!=='stats';
+  if(!st.hidden){const uniques=k=>new Set(x.s.map(s=>s[k]).filter(Boolean)).size;
+    st.innerHTML=[[n,'morceaux'],[uniques('anime'),'animés'],[uniques('a'),'artistes'],[j,'parties jouées']].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join('')}}
+function liste(){const l=visibles(),ul=$('.st-liste'),haut=ul.scrollTop;
+  ul.innerHTML=l.map(([s,i])=>`<li data-i="${i}" data-st="choisit" draggable="${!filtre&&!voit}" class="${i===choisi?'on':''}"><input type="checkbox" data-st="coche" ${coches.has(s.id)?'checked':''} aria-label="Sélectionner"><i>${i+1}</i><img src="${affiche(s)}" alt="" loading="lazy">
+    <div><b>${esc(s.t)}</b><small>${esc(s.a)}${s.anime?' · '+esc(s.anime):''}</small></div><button data-st="ecoute" aria-label="Écouter">▶</button><u title="Glisser pour déplacer">⠿</u></li>`).join('')||`<li class="vide">${cree.s.length?'Aucun morceau ne correspond.':'Ajoute ton premier morceau avec la barre au-dessus.'}</li>`;
+  ul.scrollTop=haut;$('.st-filtre span').textContent=l.length+' / '+cree.s.length;const b=$('[data-st=ote-coches]');b.hidden=!coches.size;b.textContent='🗑️ Supprimer ('+coches.size+')'}
+const CHAMPS_ST=[['a','aa','Artiste'],['t','at','Titre'],['anime','al','Animé, film, série']];
+const lesAlias=(s,k)=>String(s[k]||'').split(',').map(x=>x.trim()).filter(Boolean);
+function detail(){const z=$('.st-detail'),s=cree.s[choisi];if(apercu&&z.contains(apercu)){coupe();apercu=null}
+  if(!s){z.innerHTML='<p>Choisis un morceau pour modifier ses réponses.</p>';return}
+  z.dataset.i=choisi;z.innerHTML=`<div class="st-fiche"><img src="${affiche(s)}" alt=""><div><small>Morceau #${choisi+1}</small><h2>${esc(s.t)}</h2><p>${esc(s.a)}</p></div></div>
+   <div class="st-lecteur"><button data-st="ecoute" aria-label="Écouter">▶</button><div class="st-prog"><u></u></div><span>0:30</span><div class="bt-son"><button type="button" data-a="muet" aria-label="Couper ou remettre le son">${icone()}</button><input type="range" min="0" max="1" step=".05" value="${volume()}" aria-label="Volume"></div></div>
+   ${CHAMPS_ST.map(([k,al,n])=>`<div class="st-champ"><label>${n}</label><input data-f="${k}" value="${esc(s[k]||'')}" maxlength="100" aria-label="${n}"><div class="st-alias">${lesAlias(s,al).map((v,m)=>`<span>${esc(v)}<button data-st="ote-alias" data-k="${al}" data-n="${m}" aria-label="Retirer">✕</button></span>`).join('')}<input data-alias="${al}" maxlength="40" placeholder="+ alias (Entrée)" aria-label="Ajouter une autre réponse acceptée"></div></div>`).join('')}
+   <button data-st="retire" class="st-retire">🗑️ Retirer ce morceau</button>`}
+function pistes(){if(!$('.st-liste'))return;if(choisi>=cree.s.length)choisi=Math.max(0,cree.s.length-1);entete();liste();detail()}
+function oteMorceaux(ids){coupe();apercu=null;const garde=cree.s.filter(s=>!ids.has(s.id)),n=cree.s.length-garde.length;cree.s.splice(0,cree.s.length,...garde);coches=new Set();voit='';sauve();pistes();resultats();dit(n+' morceau(x) retiré(s).')}
+function genereAlias(){let n=0;for(const s of cree.s){const plus=(k,champ,l)=>{const d=lesAlias(s,k),vus=new Set([s[champ],...d].map(net));for(let v of l){v=String(v||'').replace(/,/g,' ').trim();if(v.length>2&&!vus.has(net(v))&&[...d,v].join(',').length<=100){d.push(v);vus.add(net(v));n++}}s[k]=d.join(',')};
+    plus('at','t',String(s.t).split(/\s[-~–—]\s|[~〜:]|\//));
+    if(s.anime){const l=[s.anime.split(/:|\s-\s/)[0]];for(const k in ALIAS)if(net(l[0])===net(k)||net(s.anime)===net(k))l.push(...ALIAS[k]);plus('al','anime',l)}}
+  sauve();pistes();dit(n?'✅ '+n+' alias ajouté(s).':'Rien à ajouter.')}
+async function verifExtraits(){const x=cree,l=x.s.slice(),rate=new Set();
+  for(let i=0;i<l.length;i+=5){if(cree!==x||ecran!=='edit')return;dit('Vérification '+Math.min(i+5,l.length)+' / '+l.length+'…');
+    await Promise.all(l.slice(i,i+5).map(s=>extrait(s.id).catch(()=>rate.add(s.id))));await new Promise(r=>setTimeout(r,600))}
+  if(cree!==x||ecran!=='edit')return;sansExtrait=rate;if(!rate.size)voit='';pistes();dit(rate.size?'':'✅ Tous les morceaux ont un extrait.')}
+dlg.addEventListener('change',async e=>{const fi=e.target.type==='file'&&e.target.files[0];if(!fi||ecran!=='edit')return;e.target.value='';
+  if(fi.size>2e6)return dit('Fichier trop gros.');importeListe(await fi.text())});
+audio.addEventListener('timeupdate',()=>{const u=ecran==='edit'&&$('.st-detail .st-prog u');if(u&&apercu)u.style.width=Math.min(100,audio.currentTime/(audio.duration||30)*100)+'%'});
+audio.addEventListener('ended',()=>{if(ecran==='edit'&&apercu&&!audio.src.startsWith('data:')){apercu.textContent='▶';apercu=null}});
+dlg.addEventListener('dragstart',e=>{const li=e.target.closest?.('.st-liste li[data-i]');if(li)tire_i=+li.dataset.i});
+dlg.addEventListener('dragover',e=>{if(tire_i>=0&&e.target.closest('.st-liste li'))e.preventDefault()});
+dlg.addEventListener('drop',e=>{const li=e.target.closest('.st-liste li[data-i]');if(tire_i<0||!li)return;e.preventDefault();const [m]=cree.s.splice(tire_i,1);choisi=+li.dataset.i;cree.s.splice(choisi,0,m);tire_i=-1;sauve();pistes()});
+dlg.addEventListener('dragend',()=>tire_i=-1);
+function resultats(){const ul=$('.st-res');if(!ul)return;const dedans=new Set(cree.s.map(x=>x.id)),reste=trouves.filter(x=>!dedans.has(x.id)).length;
+  ul.innerHTML=(trouves.length?`<li class="st-tout"><div><b>${trouves.length} résultats</b></div><button data-st="tout" ${reste?'':'disabled'}>＋ Tout ajouter (${reste})</button><button data-st="ferme-res" aria-label="Fermer les résultats">✕</button></li>`:'')
+  +trouves.map((s,i)=>{const deja=dedans.has(s.id);
   return `<li data-i="${i}"><img src="${affiche(s)}" alt="" loading="lazy"><div><b>${esc(s.anime||s.t)}</b><small>${s.anime?esc(s.t)+' · ':''}${esc(s.a)}${s.anime?'':' · Deezer'}</small></div><button data-st="ajoute" ${deja?'disabled':''}>${deja?'✅':'＋'}</button></li>`}).join('')}
-function ajoute(l){const vus=new Set(cree.s.map(s=>s.id));let n=0;for(const s of l)if(s&&!vus.has(s.id)&&cree.s.length<200){cree.s.push({...s,al:s.al||'',type:'perso'});vus.add(s.id);n++}sauve();return n}
+function ajoute(l){const vus=new Set(cree.s.map(s=>s.id));let n=0;for(const s of l)if(s&&!vus.has(s.id)&&cree.s.length<MAXI){cree.s.push({...s,al:s.al||'',type:'perso'});vus.add(s.id);n++}sauve();return n}
 const lienDeezer=v=>v.match(/deezer\.com\/(?:[a-z]{2}\/)?(playlist|track)\/(\d+)/i);
 async function depuisLien(m){if(m[1].toLowerCase()==='track')return {nom:'',s:[deDeezer(await jsonp(`https://api.deezer.com/track/${m[2]}`))]};
-  const d=await jsonp(`https://api.deezer.com/playlist/${m[2]}`),t=await jsonp(`https://api.deezer.com/playlist/${m[2]}/tracks?limit=200`);
+  const d=await jsonp(`https://api.deezer.com/playlist/${m[2]}`),t=await jsonp(`https://api.deezer.com/playlist/${m[2]}/tracks?limit=500`);
   return {nom:court(d.title).slice(0,30),s:(t.data||[]).filter(x=>x.readable!==false).map(deDeezer)}}
-async function cherche(){const v=$('[data-f=cherche]').value.trim(),x=cree;if(v.length<2)return dit('Tape au moins deux lettres.');
-  if(/spotify\.com/i.test(v))return dit('Spotify n\'est pas possible ici : utilise un lien Deezer.');
-  const m=lienDeezer(v);dit('Recherche…');
+const MAXI=500;
+let index=null,frappe=0;
+const cherchable=()=>{charge();return index||(index=TOUS.map(x=>({x,c:net(x.anime+' '+x.t+' '+x.a),v:variantes(x.anime)})))};
+async function cherche(){clearTimeout(frappe);const champ=$('[data-f=cherche]'),v=champ.value.trim(),x=cree;if(v.length<2)return dit('Tape au moins deux lettres.');
+  if(/spotify\.com/i.test(v))return dit('Un lien Spotify ne peut pas être lu : utilise « Importer une liste ou Spotify ».');
+  const m=lienDeezer(v);dit(m?'Import…':'Recherche…');
+  const encore=()=>cree===x&&$('[data-f=cherche]')?.value.trim()===v;
   try{if(m){const d=await depuisLien(m);if(cree!==x)return;const n=ajoute(d.s);pistes();return dit(n+' morceau(x) ajouté(s).')}
-    charge();const q=net(v),vus=new Set();const nous=q?TOUS.filter(s=>net(s.anime+' '+s.t+' '+s.a).includes(q)||variantes(s.anime).includes(q)).filter(s=>!vus.has(s.id)&&vus.add(s.id)).slice(0,12):[];
-    trouves=nous.map(s=>({...s,al:''}));resultats();
-    const d=await jsonp(`https://api.deezer.com/search?limit=12&q=${encodeURIComponent(v)}`);if(cree!==x||$('[data-f=cherche]')?.value.trim()!==v)return;
-    trouves=trouves.concat((d.data||[]).filter(t=>!vus.has(t.id)).map(deDeezer).filter(Boolean));resultats();dit(trouves.length?'':'Rien trouvé.')}
-  catch(e){dit('Deezer ne répond pas (ou lien privé) : vérifie et réessaie.')}}
-const enCode=x=>'LIGHT1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({n:x.nom,s:x.s.map(s=>[s.id,s.t,s.a,s.md5,s.anime,s.al||'',s.an||0])}))));
+    const q=net(v),vus=new Set();const nous=q?cherchable().filter(e=>e.c.includes(q)||e.v.includes(q)).map(e=>e.x).filter(y=>!vus.has(y.id)&&vus.add(y.id)).slice(0,40):[];
+    trouves=nous.map(y=>({...y,al:''}));resultats();
+    const d=await jsonp(`https://api.deezer.com/search?limit=60&q=${encodeURIComponent(v)}`);if(!encore())return;
+    const cle=y=>net(y.t)+'|'+net(y.a),deja=new Set(trouves.map(cle));trouves=trouves.concat((d.data||[]).filter(t=>!vus.has(t.id)).map(deDeezer).filter(y=>y&&!deja.has(cle(y))&&deja.add(cle(y))));resultats();dit(trouves.length?'':'Rien trouvé.')}
+  catch(e){if(cree===x)dit('Deezer ne répond pas (ou lien privé) : vérifie et réessaie.')}}
+
+/* --- importer une liste de titres, ou le fichier CSV d'une playlist Spotify --- */
+function lignesCsv(texte){const l=[];let r=[''],g=false;for(let i=0;i<texte.length;i++){const c=texte[i];
+  if(g){if(c==='"'){if(texte[i+1]==='"'){r[r.length-1]+='"';i++}else g=false}else r[r.length-1]+=c}
+  else if(c==='"')g=true;else if(c===',')r.push('');else if(c==='\n'){l.push(r);r=['']}else if(c!=='\r')r[r.length-1]+=c}
+  l.push(r);return l.filter(x=>x.some(y=>y.trim()))}
+function lisListe(texte){const t=texte.replace(/^\uFEFF/,'').trim();if(!t)return[];
+  const tete=lignesCsv(t.split('\n')[0]+'\n')[0].map(x=>x.trim().toLowerCase());
+  const it=tete.findIndex(x=>/^(track name|titre|title|nom du titre)$/.test(x)),ia=tete.findIndex(x=>/^(artist name\(s\)|artist name|artist|artiste|artistes)$/.test(x));
+  if(it>=0&&ia>=0)return lignesCsv(t).slice(1).map(r=>({t:(r[it]||'').trim(),a:(r[ia]||'').split(/[;,]/)[0].trim()})).filter(x=>x.t);
+  return t.split('\n').map(x=>x.replace(/^\s*\d+[.)]\s+/,'').trim()).filter(x=>x&&!/^https?:\/\//i.test(x)).map(x=>({q:x}))}
+/* chez nous d'abord (on garde alors le nom de l'animé), sinon sur Deezer */
+function chezNous(l){const i=cherchable();if(l.t){const t=net(l.t),a=net(l.a);return i.find(e=>net(e.x.t)===t&&(!a||net(e.x.a).includes(a)||a.includes(net(e.x.a))))?.x}
+  const p=l.q.split(/\s[-–—]\s/).map(net).filter(Boolean);return p.length>1?i.find(e=>p.includes(net(e.x.t))&&p.includes(net(e.x.a)))?.x:null}
+async function importeListe(texte){const x=cree,l=lisListe(texte);if(!x)return;
+  if(!l.length)return dit(/spotify\.com/i.test(texte)?'Des liens Spotify ne suffisent pas : il faut les noms (voir l\'explication au-dessus).':'Aucun titre trouvé dans ce texte.');
+  const place=MAXI-x.s.length;if(place<=0)return dit('La playlist est pleine ('+MAXI+' morceaux).');
+  const liste=l.slice(0,place);let n=0;const rates=[];
+  for(let i=0;i<liste.length;i+=5){if(cree!==x||ecran!=='edit')return;dit('Import '+Math.min(i+5,liste.length)+' / '+liste.length+'…');let reseau=false;
+    const lot=await Promise.all(liste.slice(i,i+5).map(async y=>{const ici=chezNous(y);if(ici)return{...ici,al:''};reseau=true;
+      try{const q=y.q?y.q.replace(/\s[-–—]\s/g,' '):y.t+' '+y.a,d=await jsonp(`https://api.deezer.com/search?limit=1&q=${encodeURIComponent(q)}`);if(d.data&&d.data[0])return deDeezer(d.data[0])}catch(e){}
+      rates.push(y.q||y.t+' - '+y.a);return null}));
+    if(cree!==x)return;n+=ajoute(lot);liste_maj();if(reseau)await new Promise(r=>setTimeout(r,650))}
+  if(cree!==x||ecran!=='edit')return;pistes();dit('✅ '+n+' morceau(x) ajouté(s).'+(rates.length?' Introuvables ('+rates.length+') : '+rates.slice(0,6).join(' · ')+(rates.length>6?'…':''):'')+(l.length>place?' La playlist est limitée à '+MAXI+'.':''))}
+const liste_maj=()=>{if($('.st-liste')){entete();liste()}};
+const enCode=x=>'LIGHT1:'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify({n:x.nom,s:x.s.map(s=>[s.id,s.t,s.a,s.md5,s.anime,s.al||'',s.an||0,s.at||'',s.aa||''])}))));
 function duCode(v){const d=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.slice(7).replace(/\s/g,'')),c=>c.charCodeAt(0))));
-  return {nom:court(d.n).slice(0,30),s:d.s.slice(0,200).map(([id,t,a,md5,anime,al,an])=>propre({id,t,a,md5,anime,al,an}))}}
+  return {nom:court(d.n).slice(0,30),s:d.s.slice(0,500).map(([id,t,a,md5,anime,al,an,at,aa])=>propre({id,t,a,md5,anime,al,an,at,aa}))}}
 async function importer(){const v=$('[data-f=import]').value.trim();
-  if(/spotify\.com/i.test(v))return dit('Spotify n\'est pas possible ici : utilise un lien Deezer.');
+  if(/spotify\.com/i.test(v))return dit('Pour Spotify : crée une playlist, puis « Importer une liste ou Spotify ».');
   const m=lienDeezer(v);if(!v.startsWith('LIGHT1:')&&!(m&&m[1].toLowerCase()==='playlist'))return dit('Colle un lien complet deezer.com/…/playlist/… ou un code LIGHT1:…');
   dit('Import…');
   try{const d=m?await depuisLien(m):duCode(v);if(ecran!=='studio')return;const s=d.s.filter(Boolean);if(!s.length)return dit('Aucun morceau trouvé.');
@@ -6836,55 +7048,101 @@ dlg.addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(!b||b.
   else if(a==='importer')importer();
   else if(a==='ouvre')edite(R.perso.find(x=>x.id===b.dataset.id));
   else if(a==='cherche')cherche();
+  else if(a==='tout'){const n=ajoute(trouves);resultats();pistes();dit(n+' morceau(x) ajouté(s).')}
+  else if(a==='ferme-res'){trouves=[];resultats();dit('')}
+  else if(a==='liste'){const z=$('.st-import');z.hidden=!z.hidden;if(!z.hidden)$('[data-f=liste]').focus()}
+  else if(a==='liste-ok')importeListe($('[data-f=liste]').value);
   else if(a==='ajoute'){ajoute([trouves[i]]);resultats();pistes()}
-  else if(a==='retire'){coupe();apercu=null;cree.s.splice(i,1);sauve();pistes();resultats()}
+  else if(a==='retire'){oteMorceaux(new Set([cree.s[i].id]))}
+  else if(a==='choisit'){if(i!==choisi){choisi=i;dlg.querySelectorAll('.st-liste li').forEach(x=>x.classList.toggle('on',+x.dataset.i===i));detail()}}
+  else if(a==='coche'){const id=cree.s[i].id;if(b.checked)coches.add(id);else coches.delete(id);liste()}
+  else if(a==='ote-coches')oteMorceaux(coches);
+  else if(a==='ote-doublons')oteMorceaux(doubles());
+  else if(a==='ote-extraits')oteMorceaux(sansExtrait);
+  else if(a==='voir'){voit=voit===b.dataset.k?'':b.dataset.k;entete();liste()}
+  else if(a==='onglet'){ongletSt=b.dataset.k;entete()}
+  else if(a==='alias')genereAlias();
+  else if(a==='doublons'){entete();dit(doubles().size?'':'✅ Aucun doublon.')}
+  else if(a==='extraits')verifExtraits();
+  else if(a==='ote-alias'){const s2=cree.s[choisi],l=lesAlias(s2,b.dataset.k);l.splice(+b.dataset.n,1);s2[b.dataset.k]=l.join(',');sauve();detail()}
   else if(a==='ecoute')ecoute(cree.s[i],b);
   else if(a==='partage'){const c=enCode(cree);(navigator.clipboard?navigator.clipboard.writeText(c):Promise.reject()).then(()=>dit('✅ Code copié : envoie-le à un ami, il le colle dans Studio → Importer.'),()=>{const z=$('.st-msg');z.textContent='Copie ce code : '+c})}
   else if(a==='supprime'){if(b.dataset.sur){R.perso=R.perso.filter(x=>x!==cree);R.sel=R.sel.filter(x=>x!==cree.id);sauve();studio()}else{b.dataset.sur=1;b.textContent='Toucher encore pour supprimer'}}
-  else if(a==='solo'||a==='salle'){coupe();apercu=null;R.sel=[cree.id];R.mix=false;sauve();playlists();if(a==='solo')reglageSolo();else entre(nouveauCode(),true)}});
+  else if(a==='solo'||a==='salle'){coupe();apercu=null;R.sel=[cree.id];R.mix=false;sauve();playlists();voulu='';entre(nouveauCode(),true)}});
 dlg.addEventListener('input',e=>{const f=e.target.dataset?.f;if(!f||!cree)return;
-  if(f==='nom'){cree.nom=e.target.value.trim()||'Ma playlist';$('h1').textContent=cree.nom;return sauve()}
-  const li=e.target.closest('.st-liste li');if(li){cree.s[+li.dataset.i][f]=e.target.value;sauve()}});
+  if(f==='nom'){cree.nom=e.target.value.trim()||'Ma playlist';return sauve()}
+  if(f==='filtre'){filtre=e.target.value;return liste()}
+  if(f==='cherche'){clearTimeout(frappe);const v=e.target.value.trim();if(v.length>2&&!/^https?:/i.test(v))frappe=setTimeout(()=>{if(ecran==='edit')cherche()},450);return}
+  const c=cree.s[choisi];if(c&&['anime','t','a'].includes(f)){c[f]=e.target.value;sauve();const li=$(`.st-liste li[data-i="${choisi}"] div`);if(li){li.querySelector('b').textContent=c.t;li.querySelector('small').textContent=c.a+(c.anime?' · '+c.anime:'')}
+    $('.st-fiche h2').textContent=c.t;$('.st-fiche p').textContent=c.a}});
+dlg.addEventListener('keydown',e=>{const k=e.target.dataset?.alias;if(!k||e.key!=='Enter'||!cree)return;const v=e.target.value.replace(/,/g,' ').trim(),c=cree.s[choisi];if(!v||!c)return;
+  c[k]=[...lesAlias(c,k),v].join(',').slice(0,100);sauve();detail();$(`[data-alias="${k}"]`).focus()});
 dlg.addEventListener('keydown',e=>{const f=e.target.dataset?.f;
   if(e.key==='Enter'&&f==='cherche')cherche();if(e.key==='Enter'&&f==='import')importer();if(e.key==='Enter'&&f==='neuf')$('[data-st=creer]').click();
   if((e.key==='Enter'||e.key===' ')&&e.target.dataset?.st==='ouvre'){e.preventDefault();e.target.click()}});
 
 /* --- clics et saisie --- */
 function ouvre(){charge();dlg.showModal();document.documentElement.style.overflow='hidden';accueil()}
-function ferme(){arrete();dlg.close();document.documentElement.style.overflow='';dispatchEvent(new Event('da-menu'))}
+function ferme(){quitteLigne();arrete();dlg.close();document.documentElement.style.overflow='';dispatchEvent(new Event('da-menu'))}
 const retour=()=>ecran==='edit'?studio():ecran==='accueil'?ferme():ecran==='choix'&&salon?lobby():accueil();
 dlg.addEventListener('cancel',e=>{e.preventDefault();retour()});
-dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.id==='bt-code')$('[data-a=rejoindre]').click();if((e.key==='Enter'||e.key===' ')&&e.target.dataset.pl){e.preventDefault();prend(e.target.dataset.pl)}});
-dlg.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],[data-pl]');if(!b)return;const d=b.dataset;
+dlg.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'&&e.target.id==='bt-code')$('[data-a=rejoindre]').click();if(e.key==='Enter'&&e.target.dataset.voir)return fichePl(e.target.dataset.voir);if((e.key==='Enter'||e.key===' ')&&e.target.dataset.pl){e.preventDefault();prend(e.target.dataset.pl)}});
+dlg.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],[data-pl],[data-voir]');if(!b)return;const d=b.dataset;
+  if(d.jouer){voulu='';return jouePl(d.jouer)}
+  if(d.coeur!=null&&d.coeur){R.fav=R.fav.includes(d.coeur)?R.fav.filter(x=>x!==d.coeur):[...R.fav,d.coeur];sauve();return ecran==='fiche'?fichePl(vuId):vitrine()}
+  if(d.voir)return fichePl(d.voir);
+  if(d.acat!=null){cat=d.acat;dlg.querySelectorAll('[data-acat]').forEach(x=>x.classList.toggle('on',x===b));return vitrine()}
   if(d.fav){R.fav=R.fav.includes(d.fav)?R.fav.filter(x=>x!==d.fav):[...R.fav,d.fav];sauve();$('[data-cat=fav] small').textContent=R.fav.length;return grille()}
   if(d.pl)return prend(d.pl);
   if(d.cat!=null){F.cat=d.cat;dlg.querySelectorAll('[data-cat]').forEach(x=>x.classList.toggle('on',x===b));return grille()}
   if(d.tab)return voirClassement(d.tab);
   if(d.tri){F.tri=d.tri;dlg.querySelectorAll('[data-tri]').forEach(x=>x.classList.toggle('on',x===b));return grille()}
   if(d.mix){R.mix=d.mix==='1';if(!R.mix)R.sel=R.sel.slice(0,1);sauve();dlg.querySelectorAll('[data-mix]').forEach(x=>x.classList.toggle('on',x===b));grille();return selection()}
-  if(d.r){R[d.r]=d.r==='n'||d.r==='d'?+d.v:d.v;sauve();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
+  if(d.r){R[d.r]=d.r==='n'||d.r==='d'?+d.v:d.v;sauve();b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));if(salon&&ecran==='lobby'){annonce();lobby()}return}
+  if(d.gel){if(J&&!J.fini&&J.t0)envoie('gel',{pid:d.gel,par:salon.moi,k:J.k});return}
+  if(d.ote){if(salon&&salon.hote)envoie('exclure',{pid:d.ote});return}
+  if(d.o&&salon){R.opt={...opts(),[d.o]:d.o==='gel'?d.v:+d.v};sauve();annonce();return lobby()}
+  if(d.ov&&salon){R.opt={...opts(),[d.ov]:!opts()[d.ov]};sauve();annonce();return lobby()}
+  if(d.oui&&salon){R[d.oui]=!R[d.oui];sauve();annonce();return lobby()}
+  if(d.dev&&salon){const l=R.devine.includes(d.dev)?R.devine.filter(x=>x!==d.dev):[...R.devine,d.dev];if(l.length){R.devine=l;sauve();annonce();lobby()}return}
   if(d.m){salon.mode=d.m;annonce();return lobby()}
-  if(d.s!=null){const i=$('input[name=r]');i.value=d.s;return $('form').requestSubmit()}
-  const a=d.a;if(a==='retour')retour();else if(a==='moi')dispatchEvent(new Event('da-profil'));else if(a==='accueil')accueil();else if(a==='solo')choisir('solo');else if(a==='salle')choisir('salle');else if(a==='classement-bt')voirClassement('defi');else if(a==='changer')choisir(salon?'salle':'solo');
+  if(d.s!=null){const i=$('input[name=r]');i.value=d.s;return $('form.rep').requestSubmit()}
+  const a=d.a;if(a==='retour')retour();else if(a==='moi')dispatchEvent(new Event('da-profil'));else if(a==='accueil')accueil();else if(a==='solo')accueil();else if(a==='salle'){voulu='';choisir('salle')}else if(a==='duel'){voulu='duel';choisir('salle')}else if(a==='page-defi')pageDefi();else if(a==='quetes')quetes();else if(a==='profil-bt')profil();else if(a==='studio-bt'){arrete();studio()}else if(a==='hote-passe'){if(salon&&salon.hote)hoteRevele()}else if(a==='classement-bt')voirClassement('defi');else if(a==='changer')choisir(salon?'salle':'solo');
   else if(a==='ouvrir'){if(salon){lobby();annonce()}else if(pour==='salle')entre(nouveauCode(),true);else reglageSolo()}
-  else if(a==='copier'){navigator.clipboard?.writeText(salon.code);b.textContent='✅ Code copié'}
+  else if(a==='s-partage'){if(salon)copie_texte(b,lienSalle())}
+  else if(a==='s-inviter'){if(salon)copie_texte(b,'Rejoins ma salle de blind test sur Light : '+lienSalle()+' (code '+salon.code+')')}
+  else if(a==='s-modifier'){salon.edite=!salon.edite;lobby()}
+  else if(a==='s-coeur'){R.fav=R.fav.includes(d.id)?R.fav.filter(x=>x!==d.id):[...R.fav,d.id];sauve();lobby()}
+  else if(a==='s-retour'){envoie('salle')}
   else if(a==='muet'){const v=volume();if(v){avantMuet=v;change(0)}else change(avantMuet)}else if(a==='go')solo();else if(a==='defi')defi();else if(a==='amis')amis();else if(a==='passe')revele();else if(a==='suite')suivante();
   else if(a==='rejoindre'){const c=$('#bt-code').value.trim().toUpperCase();c.length===4?entre(c,false):message('Le code fait 4 caractères.')}
   else if(a==='demarre')demarre();else if(a==='rejouer')demarre();
   else if(a==='buzz'){if(J&&!J.fini&&!J.exclu&&J.t0)envoie('buzz',{pid:salon.moi})}});
-dlg.addEventListener('submit',e=>{e.preventDefault();const i=e.target.r,t=i.value;if(!t.trim())return;const ok=repond(t);i.value='';$('.sugg').innerHTML='';
+dlg.addEventListener('submit',e=>{e.preventDefault();if(e.target.classList.contains('s-form')){const c=e.target.t,t=c.value.trim();if(t&&salon){envoie('chat',{pid:salon.moi,t});c.value=''}return}const i=e.target.r,t=i.value;if(!t.trim())return;const ok=repond(t);i.value='';$('.sugg').innerHTML='';
   if(J?.mode==='buzzer'&&J.main===salon?.moi){if(!(ok&&J.trouve.anime))envoie('rate',{pid:salon.moi,k:J.k})}
-  else if(!ok&&J&&!J.fini)message('Non, essaie encore !')});
+  else if(!ok&&J&&!J.fini)message(J.o.essais&&J.essais>=J.o.essais?'Plus d\'essais pour cette manche.':J.bloque>Date.now()?'⏳ Cooldown : '+Math.ceil((J.bloque-Date.now())/1000)+' s':'Non, essaie encore !')});
 /* propositions de noms d'animés pendant qu'on tape */
-dlg.addEventListener('input',e=>{if(e.target.closest('.bt-son'))return change(+e.target.value);if(e.target.name==='q'){F.q=e.target.value;return grille()}if(e.target.name!=='r')return;const q=net(e.target.value),s=$('.sugg');if(q.length<2)return s.innerHTML='';
+dlg.addEventListener('input',e=>{if(e.target.closest('.bt-son'))return change(+e.target.value);if(e.target.name==='q'){F.q=e.target.value;return grille()}if(e.target.name==='aq'){cherchePl=e.target.value;return vitrine()}if(e.target.id==='bt-nom'&&ecran==='profil'){R.nom=e.target.value.trim();sauve();$('.bt-profil h1').textContent=monNom();return}if(e.target.dataset.ob){const n=+e.target.value;e.target.nextElementSibling.textContent=n?n+' s':'Aucun';return}if(e.target.name!=='r')return;const q=net(e.target.value),s=$('.sugg');if(q.length<2||(J&&!J.o.sugg))return s.innerHTML='';
   const noms=[...new Set(TOUS.map(x=>x.anime))].filter(n=>net(n).includes(q)).sort((a,b)=>a.length-b.length).slice(0,5);s.innerHTML=noms.map(n=>`<button type="button" data-s="${esc(n)}">${esc(n)}</button>`).join('')});
+let actx=null;
+function son(f1,f2,duree,type){const v=volume();if(!v)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.linearRampToValueAtTime(f2,t+duree);g.gain.setValueAtTime(v*.35,t);g.gain.exponentialRampToValueAtTime(.001,t+duree);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+duree)}catch(e){}}
+const sonne=()=>{son(190,150,.45,'sawtooth');son(95,80,.45,'square')};
+const tchak=()=>son(1600,300,.5,'triangle');
+const b_allume=oui=>$('.buzz')?.classList.toggle('pris',oui);
+const enfonce=()=>{const b=$('.buzz');if(!b||b.disabled)return;b.classList.add('appuie');son(420,120,.12,'square');setTimeout(()=>b.classList.remove('appuie'),170)};
+dlg.addEventListener('pointerdown',e=>{if(e.target.closest('.buzz'))enfonce()});
+addEventListener('keydown',e=>{if(e.code!=='Space'||!dlg.open||ecran!=='jeu'||e.repeat||/INPUT|TEXTAREA/.test(e.target.tagName))return;const b=$('.buzz');if(b){e.preventDefault();if(!b.disabled){enfonce();b.click()}}});
+dlg.addEventListener('change',e=>{const k=e.target.dataset?.ob;if(!k||!salon)return;R.opt={...opts(),[k]:+e.target.value};sauve();annonce();lobby()});
 addEventListener('light-blindtest',ouvre);
+{const c=(new URLSearchParams(location.search).get('salle')||'').toUpperCase();
+  if(/^[A-Z0-9]{4}$/.test(c))setTimeout(()=>{ouvre();amis('Tu es invité : choisis ton pseudo puis touche « Rejoindre ».');$('#bt-code').value=c},3200)}
 const icone=()=>{const v=volume();return v==0?'🔇':v<.5?'🔉':'🔊'};
 let avantMuet=.7;
 function regle(){const v=volume();audio.volume=v;audio.muted=v==0;const c=$('.bt-son input'),b=$('.bt-son button');if(c&&+c.value!==v)c.value=v;if(b&&b.textContent!==icone())b.textContent=icone()}
 const change=v=>{window.lightVolume=v;dispatchEvent(new CustomEvent('light-volume',{detail:v}));regle()};
 setInterval(regle,150);
-addEventListener('da-menu',()=>{if(dlg.open){arrete();dlg.close();document.documentElement.style.overflow=''}});
+addEventListener('da-menu',()=>{if(dlg.open){quitteLigne();arrete();dlg.close();document.documentElement.style.overflow=''}});
 window.__bt={juge:(t,a,titre,art)=>juge(t,{anime:a,t:titre||'x',a:art||'y'}),etat:()=>({ecran,J,salon})};
 
 const css=`
@@ -6911,6 +7169,146 @@ html[data-amb] dialog#bt>.da-top{background:none;border:0;box-shadow:none;backdr
 #bt .joueurs{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-bottom:20px}
 #bt .joueurs div{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:110px;padding:12px;border-radius:20px;background:#1b1922e6;border:1px solid #ffffff24}
 #bt .joueurs span{font-size:40px}#bt .joueurs small{color:#ffc83d}
+html[data-amb] #bt .bt-page.bt-lobby{width:min(1540px,96vw)}
+#bt[data-e=lobby]>.da-top{min-height:96px}
+#bt .salle{display:grid;grid-template-columns:minmax(260px,320px) minmax(0,1fr) minmax(230px,300px);gap:18px;align-items:stretch;text-align:left}
+#bt .salle h2{margin:0;font:400 20px "Dela Gothic One","Arial Black",sans-serif}
+#bt .salle section{background:#1b1922e6;border:1px solid #ffffff24;border-radius:24px;padding:16px}
+#bt .s-tete{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+#bt .s-retour{width:48px;height:48px;padding:0;font-size:22px}
+#bt .s-nom{flex:1;min-width:200px}#bt .s-nom h1{font-size:clamp(22px,2.4vw,34px);margin:0}
+#bt .s-nom small{display:flex;align-items:center;gap:8px;letter-spacing:.12em;text-transform:uppercase;font-size:12px;color:#ffffffaa}#bt .s-nom small i{width:9px;height:9px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+#bt .s-code{display:flex;align-items:center;gap:14px;padding:6px 6px 6px 18px;border-radius:40px;background:#1b1922;border:2px solid #ffffff24}
+#bt .s-code b{color:#ffc83d;font:400 22px "Dela Gothic One","Arial Black",sans-serif;letter-spacing:.14em}
+#bt .s-code button,#bt button.s-blanc{background:#fff;color:#141318;border-color:#fff;border-radius:30px;font-weight:900}
+#bt .s-inviter{border-radius:30px}
+#bt .s-gauche,#bt .s-centre{display:flex;flex-direction:column;gap:14px;min-width:0}
+#bt .salle .s-pl{background:linear-gradient(165deg,#7a2f4d,#1d1730)}
+#bt .s-affiches{display:grid;grid-template-columns:repeat(3,1fr);border-radius:16px;overflow:hidden;margin-bottom:12px}#bt .s-affiches img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+#bt .s-titre{display:flex;align-items:flex-start;gap:10px}#bt .s-titre h2{flex:1;overflow-wrap:anywhere;line-height:1.2}#bt .s-titre button{padding:.3em .7em;border-radius:30px}
+#bt .s-pl p{margin:6px 0 10px}#bt .s-pl .choisies{justify-content:flex-start;margin-bottom:10px}
+#bt .s-ligne{display:flex;align-items:center;justify-content:space-between}#bt .s-ligne h3,#bt .salle h4{margin:0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffffffaa;font-family:inherit}
+#bt .s-reg h4{margin:12px 0 6px}#bt .s-reg .puces{justify-content:flex-start;margin:0}
+#bt .s-puces{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}#bt .s-puces span{display:flex;align-items:center;gap:8px;padding:6px;border-radius:14px;background:#ffffff0f;font-size:13px}
+#bt .s-puces b{display:grid;place-items:center;min-width:42px;height:34px;padding:0 4px;border-radius:10px;color:#141318;font-weight:900}#bt .s-puces .a{background:#c9f04d}#bt .s-puces .b{background:#5ee0ff}#bt .s-puces .c{background:#ffc83d}#bt .s-puces .d{background:#ff8ad8}
+#bt .s-devine{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#bt .s-devine h4{margin:0}#bt .s-devine span{padding:.25em .8em;border-radius:30px;font-size:13px;font-weight:900;color:#141318}#bt .s-devine .artiste{background:#3dd5ff}#bt .s-devine .titre{background:#fff}#bt .s-devine .anime{background:#ff5c72}
+#bt .s-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#bt .s-modes button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:122px;justify-content:flex-end;text-align:left;border-radius:20px;border:3px solid transparent;opacity:.62}
+#bt .s-modes button.on{border-color:#fff;opacity:1;box-shadow:0 0 24px #ffffff33}#bt .s-modes button.on::after{content:'✓';position:absolute;top:8px;right:8px;width:24px;height:24px;border-radius:50%;background:#fff;color:#141318;display:grid;place-items:center}
+#bt .s-modes button:disabled{cursor:default}#bt .s-modes button.on:disabled{opacity:1}#bt .s-modes button:disabled:not(.on){opacity:.4}
+#bt .s-modes i{align-self:center;font-style:normal;font-size:38px;margin-bottom:auto}#bt .s-modes b{font:400 17px "Dela Gothic One","Arial Black",sans-serif}#bt .s-modes small{font-size:12px}
+#bt .s-modes .m-classique{background:linear-gradient(120deg,#6a3dff,#c23ae0)}#bt .s-modes .m-buzzer{background:linear-gradient(150deg,#a32b62,#6d1240)}#bt .s-modes .m-duel{background:linear-gradient(115deg,#8f2b30 50%,#fff 50% 51%,#4f7018 51%)}
+#bt .salle .s-salle-joueurs{flex:1;display:flex;flex-direction:column;gap:14px}#bt .s-salle-joueurs h2 em{font-style:normal;color:#c9f04d}
+#bt .s-joueurs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;align-content:start;flex:1}
+#bt .s-j{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:18px;border:2px solid #b07cff;background:#7c4dff33;min-width:0}
+#bt .s-j u{position:absolute;top:2px;left:50%;translate:-50% 0;text-decoration:none;font-size:14px}#bt .s-j span{font-size:40px}#bt .s-j small{margin-top:-8px;padding:0 .7em;border-radius:20px;background:#b07cff;color:#141318;font-weight:900;font-size:11px}#bt .s-j b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bt button.s-vide{justify-self:center;align-self:center;width:64px;height:64px;padding:0;border-radius:50%;border:2px dashed #ffffff55;background:none;font-size:28px}
+#bt .s-lancer{text-align:center}#bt button.s-go{width:100%;padding:.8em;border-radius:50px;border-color:#dcff7a;background:linear-gradient(180deg,#e4ff7a,#a9e22a);color:#14200a;font:400 22px "Dela Gothic One","Arial Black",sans-serif;box-shadow:0 8px 0 #5d8510,0 14px 30px #0008}
+#bt .s-lancer small{display:block;margin-top:14px;color:#ffc83d}#bt .s-salle-joueurs .msg{margin:0;text-align:center}
+#bt .salle .s-chat{display:flex;flex-direction:column;gap:10px;min-height:320px;max-height:640px}
+#bt .s-fil{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px}#bt .s-fil p{margin:0;font-size:14px;overflow-wrap:anywhere}#bt .s-fil p:first-child{margin-top:auto}#bt .s-fil b{display:block;color:#ffc83d;font-size:12px}#bt .s-fil .moi b{color:#b07cff}#bt .s-fil .info{text-align:center;color:#c9f04d;font-size:12px}
+#bt .s-form{display:flex;gap:8px}#bt .s-form input{flex:1;width:0;font-size:14px;text-align:left}#bt .s-form button{padding:0 .9em}
+@media (max-width:1100px){#bt .salle{grid-template-columns:1fr}#bt .s-joueurs{grid-template-columns:repeat(2,1fr)}}
+html[data-amb] #bt .bt-page.bt-jeu{width:min(1860px,97vw);padding-bottom:30px}
+#bt[data-e=jeu]>.da-top{min-height:86px}
+#bt .jeu{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) minmax(220px,300px);gap:14px 22px;align-items:start}
+#bt .j-tete{grid-column:1/-1;display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr) minmax(220px,300px);gap:22px;align-items:center}
+#bt .j-pl{display:flex;align-items:center;gap:12px;text-align:left;min-width:0}#bt .j-pl b{display:block;font:400 16px "Dela Gothic One","Arial Black",sans-serif;line-height:1.25}#bt .j-pl small{color:#ffffffaa;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+#bt .j-mini{flex:none;width:52px;height:52px;display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden;background:#ffffff14}#bt .j-mini img{width:100%;height:26px;object-fit:cover}#bt .j-mini.vide{place-items:center;grid-template-columns:1fr;font-size:26px}
+#bt .j-manche h2{margin:0 0 6px;font:400 28px "Dela Gothic One","Arial Black",sans-serif}#bt .j-manche h2 span{color:#ffffff66}
+#bt .j-pas{display:flex;gap:4px;justify-content:center;max-width:420px;margin:0 auto}#bt .j-pas i{flex:1;max-width:18px;height:7px;border-radius:7px;background:#ffffff24}#bt .j-pas i.fait{background:#ffc83d}#bt .j-pas i.ici{background:#fff;box-shadow:0 0 10px #fff}
+#bt .j-droite{display:flex;justify-content:flex-end;align-items:center;gap:10px}#bt .j-droite .bt-son{flex:1;min-width:0}#bt .j-droite .bt-son input{width:100%;min-width:0;padding:0}#bt .j-quitter{border-radius:30px}
+#bt .jeu .rang{grid-column:1;display:flex;flex-direction:column;gap:8px;text-align:left;background:none;border:0;padding:0;margin:0}
+#bt .jeu .rang div{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:18px;background:#1b1922e6;border:2px solid #ffffff24}
+#bt .jeu .rang div.moi{background:linear-gradient(120deg,#4a24c8,#8b3dff);border-color:#b07cff;box-shadow:0 5px 0 #33188f}
+#bt .jeu .rang i{font-style:normal;font-family:"Dela Gothic One","Arial Black",sans-serif}#bt .jeu .rang span{font-size:30px}
+#bt .jeu .rang p{flex:1;min-width:0;margin:0;display:flex;flex-direction:column;align-items:flex-start;gap:3px}#bt .jeu .rang p b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bt .jeu .rang small{padding:0 .7em;border-radius:20px;background:#c9f04d;color:#141318;font-size:11px;font-weight:900;text-transform:uppercase}
+#bt .jeu .rang u{display:flex;gap:4px;text-decoration:none}#bt .jeu .rang s{width:20px;height:7px;border-radius:7px;background:#ffffff2e;text-decoration:none}#bt .jeu .rang s.on{background:#3ddc84}
+#bt .jeu .rang strong{align-self:flex-start;font-size:20px}
+#bt .j-centre{grid-column:2;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+#bt .j-disque{position:relative;--p:1;--t:clamp(200px,36vh,330px);width:var(--t);height:var(--t);filter:drop-shadow(0 0 50px #ff4d8d44)}
+#bt .j-disque .anneau{position:absolute;inset:0;border-radius:50%;background:conic-gradient(#c9f04d calc(var(--p)*360deg),#ffffff1f 0);-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 17px),#000 calc(100% - 16px));mask:radial-gradient(closest-side,transparent calc(100% - 17px),#000 calc(100% - 16px))}
+#bt .jeu .pochette{position:absolute;inset:26px;width:auto;aspect-ratio:auto;margin:0;border-radius:50%;border:0;background:repeating-radial-gradient(circle,#ffffff0d 0 1px,transparent 1px 6px),conic-gradient(from 20deg,#1c1738,#3a3163,#1c1738 30%,#1c1738 55%,#3a3163,#1c1738 80%);box-shadow:inset 0 0 0 2px #ffffff14}
+#bt .jeu .pochette img{width:100%;height:100%;object-fit:cover;object-position:center 30%}#bt .jeu .pochette.vue{box-shadow:0 0 0 4px #ffc83d}
+#bt .jeu .sec{padding:8px 22px 10px;border-radius:22px;background:#141318d9;border:2px solid #ffffff24;line-height:1.1}#bt .jeu .sec b{display:block;font:400 clamp(40px,8vh,68px)/1.05 "Dela Gothic One","Arial Black",sans-serif}#bt .jeu .sec small{letter-spacing:.16em;text-transform:uppercase;font-size:11px;color:#ffffffaa}
+#bt .jeu .pochette .sec span,#bt .jeu .sec b{color:#fff}
+#bt .j-disque .bonus{position:absolute;right:-34px;top:-4px;padding:.25em 1em;border-radius:30px;background:#ffc83d;color:#1c1400;font-weight:900;font-size:13px;text-transform:uppercase;box-shadow:0 4px 0 #8a6200}
+#bt .jeu .trouves{display:flex;gap:14px;width:min(800px,100%);margin:6px 0 0}
+#bt .jeu .trouves>div{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;gap:10px 8px;align-items:center;text-align:left;padding:14px 18px;border-radius:20px;border:2px dashed #ffffff55;background:#ffffff0a}
+#bt .jeu .trouves small{letter-spacing:.14em;text-transform:uppercase;font-size:12px}#bt .jeu .trouves em{font:400 17px "Dela Gothic One","Arial Black",sans-serif;font-style:normal;color:#ffffff77}#bt .jeu .trouves b{grid-column:1/-1;overflow-wrap:anywhere;font-size:17px}
+#bt .jeu .trouves>div.ok{border:2px solid #3ddc84;background:#3ddc8422}#bt .jeu .trouves>div.ok em{color:#3ddc84}#bt .jeu .trouves>div.rate{border:2px solid #ff525288;background:#ff525214}
+#bt .jeu .msg{margin:0;min-height:1.4em}
+#bt .jeu form.rep{display:flex;gap:10px;width:min(900px,100%);padding:8px;border-radius:50px;border:3px solid #8b5cff;background:#141030;box-shadow:0 0 34px #7c4dff66}
+#bt .jeu form.rep[hidden]{display:none}#bt .jeu form.rep input{flex:1;width:0;border:0;background:none;text-align:left;padding-left:20px}#bt .jeu form.rep button{border-radius:40px}
+#bt .jeu .s-chat{grid-column:3;display:flex;flex-direction:column;gap:10px;height:min(560px,62vh);min-height:260px;text-align:left;background:#1b1922e6;border:1px solid #ffffff24;border-radius:24px;padding:16px}
+#bt .jeu .s-chat h2{margin:0;font:400 15px "Dela Gothic One","Arial Black",sans-serif}
+@media (max-width:1100px){#bt .jeu,#bt .j-tete{grid-template-columns:1fr}#bt .jeu .rang,#bt .j-centre,#bt .jeu .s-chat{grid-column:1}#bt .j-centre{order:-1}#bt .j-tete{order:-2}#bt .jeu .trouves{flex-direction:column}#bt .j-disque .bonus{right:-6px}}
+/* l'en-tête de la salle et de la partie remonte à côté du bouton Light : tout tient à l'écran */
+@media (min-width:1101px){#bt[data-e=lobby]>.da-top,#bt[data-e=jeu]>.da-top{pointer-events:none;position:relative;z-index:2}#bt[data-e=lobby]>.da-top *,#bt[data-e=jeu]>.da-top *{pointer-events:auto}#bt[data-e=lobby]>.da-top .da-grp,#bt[data-e=jeu]>.da-top .da-grp{pointer-events:auto}
+#bt .bt-lobby .s-tete,#bt .bt-jeu .j-tete{margin-top:-82px;min-height:70px;padding:0 175px}
+#bt .bt-jeu .j-tete{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr)}
+#bt .salle .s-affiches img{aspect-ratio:4/3}#bt .s-modes button{min-height:96px}#bt .s-modes i{font-size:28px}#bt .salle section{padding:13px}
+#bt .s-joueurs{gap:10px}#bt .s-j{padding:10px 6px 8px}#bt .s-j span{font-size:30px}#bt button.s-vide{width:52px;height:52px}
+#bt .salle .s-chat{max-height:calc(100dvh - 130px)}#bt .s-puces{margin:8px 0}#bt .s-gauche,#bt .s-centre{gap:10px}}
+html[data-amb] #bt .bt-page.bt-edit{width:min(1280px,96vw);text-align:left}
+#bt .st-tete{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:14px}
+#bt button.st-rond{width:48px;height:48px;padding:0;font-size:22px}
+#bt .st-mini{width:66px;height:66px;display:grid;grid-template-columns:1fr 1fr;border-radius:14px;overflow:hidden;background:#ffffff14}#bt .st-mini img{width:100%;height:33px;object-fit:cover}
+#bt .st-nom{flex:1;min-width:220px}#bt .st-nom input{width:100%;box-sizing:border-box;text-align:left;font:400 30px "Dela Gothic One","Arial Black",sans-serif;text-transform:uppercase;background:none;border-color:transparent;padding:.1em .3em}#bt .st-nom input:hover{border-color:#ffffff2e}#bt .st-nom small{display:block;padding-left:12px;color:#ffffffaa}
+#bt .st-jouer{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#bt button.st-go{border-radius:40px;border-color:#dcff7a;background:linear-gradient(180deg,#e4ff7a,#a9e22a);color:#14200a;font:400 18px "Dela Gothic One","Arial Black",sans-serif;box-shadow:0 6px 0 #5d8510;padding:.6em 1.6em}
+#bt .st-import{margin:10px 0;padding:14px 18px;border-radius:20px;border:2px solid #1db954;background:#1b1922e6}#bt .st-import[hidden]{display:none}#bt .st-import p{margin:0 0 10px;font-size:14px}
+#bt .st-import textarea{width:100%;box-sizing:border-box;font:inherit;color:#fff;background:#0008;border:2px solid #ffffff2e;border-radius:14px;padding:10px}#bt .st-import div{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px;align-items:center}
+#bt .st-fichier{cursor:pointer;border:2px solid #ffffff26;border-radius:14px;padding:.6em 1.1em;background:#ffffff12}
+#bt .st-res li.st-tout{position:sticky;top:0;background:#2a2440;z-index:1}
+#bt .st-onglets{display:flex;gap:8px;margin-bottom:12px}#bt .st-onglets button{border-radius:30px;border-color:transparent;background:none}#bt .st-onglets button.on{background:#fff;color:#141318}#bt .st-onglets em{font-style:normal;opacity:.6;margin-left:.4em}
+#bt .st-outils{display:flex;flex-wrap:wrap;gap:10px}#bt .st-outils button{border-radius:30px}
+#bt .bt-edit .st-msg{margin:8px 0}
+#bt .st-alertes{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:12px}#bt .st-alertes:empty{display:none}#bt .st-alertes div{flex:1;min-width:300px;display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:20px;border:2px solid #b07cff55;background:#1b1922e6}#bt .st-alertes b{flex:1}#bt .st-alertes .rouge{border-color:#ff5252;background:repeating-linear-gradient(135deg,#ff52521f 0 6px,#1b1922e6 6px 12px)}
+#bt .st-deux{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+#bt .st-gauche{display:flex;flex-direction:column;gap:12px;min-width:0}
+#bt .st-ajout{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:50px;border:3px solid #8b5cff;background:#141030}#bt .st-ajout>b{color:#b07cff;font-size:22px}#bt .st-ajout input{flex:1;width:0;border:0;background:none;text-align:left}
+#bt .st-boite{border-radius:24px;border:1px solid #ffffff24;background:#1b1922e6;padding:12px}
+#bt .st-filtre{display:flex;align-items:center;gap:10px}#bt .st-filtre input{flex:1;width:0;text-align:left;font-size:15px;padding:.5em .9em}#bt .st-filtre span{color:#ffffffaa;font-size:13px}#bt .st-filtre [hidden]{display:none}
+#bt .bt-edit .st-liste{max-height:min(600px,62vh);overflow:auto;margin:10px 0 0}
+#bt .bt-edit .st-liste li{border-color:transparent;background:none;cursor:pointer;border-width:2px}#bt .bt-edit .st-liste li.on{border-color:#8b5cff;background:#7c4dff33}
+#bt .st-liste li input[type=checkbox]{width:18px;height:18px;flex:none;padding:0;accent-color:#8b5cff}#bt .st-liste li i{font-style:normal;color:#ffffff77;min-width:1.6em;text-align:center}#bt .st-liste li div{flex:1;min-width:0}#bt .st-liste li div b,#bt .st-liste li div small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bt .st-liste li div small{color:#ffffffaa}#bt .st-liste li button{flex:none;width:40px;height:40px;padding:0;border-radius:50%}#bt .st-liste li u{text-decoration:none;color:#ffffff66;cursor:grab}#bt .st-liste li.vide{justify-content:center;cursor:default;color:#ffffffaa}
+#bt .st-detail{position:sticky;top:10px;max-height:calc(100dvh - 20px);overflow:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:24px;border:2px solid #8b5cff66;background:linear-gradient(170deg,#33255f,#1b1922 70%);min-width:0}
+#bt .st-fiche{display:flex;gap:14px;align-items:center}#bt .st-fiche img{width:92px;height:92px;border-radius:16px;object-fit:cover;flex:none}#bt .st-fiche div{min-width:0}#bt .st-fiche small{letter-spacing:.14em;text-transform:uppercase;color:#ffffff99}#bt .st-fiche h2{margin:2px 0;font:400 22px "Dela Gothic One","Arial Black",sans-serif;overflow-wrap:anywhere;text-transform:uppercase}#bt .st-fiche p{margin:0}
+#bt .st-lecteur{display:flex;align-items:center;gap:10px}#bt .st-lecteur>button{width:46px;height:46px;padding:0;border-radius:50%;flex:none}#bt .st-prog{flex:1;height:8px;border-radius:8px;background:#0007;overflow:hidden}#bt .st-prog u{display:block;height:100%;width:0;background:#c9f04d}#bt .st-lecteur .bt-son{display:flex;align-items:center;gap:6px;flex:none}#bt .st-lecteur .bt-son input{width:74px;padding:0}#bt .st-lecteur .bt-son button{padding:.3em .5em}
+#bt .st-champ{padding:12px;border-radius:18px;background:#0005;display:flex;flex-direction:column;gap:8px}#bt .st-champ label{letter-spacing:.14em;text-transform:uppercase;font-size:11px;color:#ffffffaa}#bt .st-champ>input{text-align:left;font-size:15px}
+#bt .st-alias{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#bt .st-alias span{display:flex;align-items:center;gap:4px;padding:.15em .3em .15em .8em;border-radius:30px;background:#7c4dff44;font-size:13px}#bt .st-alias span button{border:0;background:none;padding:0 .4em}#bt .st-alias input{font-size:12px;text-align:left;width:12em;padding:.3em .8em;border-style:dashed;border-radius:30px}
+#bt button.st-retire{align-self:flex-start}
+#bt .st-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;text-align:center}#bt .st-stats[hidden]{display:none}#bt .st-stats div{padding:22px;border-radius:22px;background:#1b1922e6;border:1px solid #ffffff24}#bt .st-stats b{display:block;font:400 42px "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}
+@media (max-width:900px){#bt .st-deux{grid-template-columns:1fr}#bt .st-detail{position:static;max-height:none}#bt .st-stats{grid-template-columns:1fr 1fr}}
+/* la bande du haut laisse passer les clics : seuls le nom Light et mon menu les prennent */
+html[data-amb] dialog#bt>.da-top{pointer-events:none}html[data-amb] dialog#bt>.da-top .da-marque,html[data-amb] dialog#bt>.da-top .da-moi{pointer-events:auto}
+#bt .bt-nav{position:relative;z-index:40;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 auto 18px;width:min(900px,94vw)}
+#bt .bt-nav button{border-radius:30px;border-color:transparent;background:#1b1922cc}#bt .bt-nav button i{font-style:normal}#bt .bt-nav button.on{background:#fff;color:#141318}#bt .bt-nav .bt-niv{border-color:#ffc83d}
+@media (min-width:1101px){#bt>.bt-nav{margin-top:-84px;margin-bottom:34px;width:max-content;max-width:calc(100vw - 420px)}}
+html[data-amb] #bt .bt-page.bt-accueil,html[data-amb] #bt .bt-page.bt-fiche{width:min(1260px,94vw);text-align:left}
+#bt .ac-tete{display:flex;flex-wrap:wrap;align-items:center;gap:14px}#bt .ac-tete h1{margin:0;text-transform:uppercase}#bt .ac-ligne{flex:1;margin:0;color:#c9f04d}
+#bt .ac-code{display:flex;align-items:center;gap:8px;padding:5px 6px 5px 18px;border-radius:40px;border:2px solid #ffffff44;background:#1b1922e6}#bt .ac-code span{font-size:12px;letter-spacing:.14em;text-transform:uppercase}#bt .ac-code input{width:6em;border:0;background:none;text-transform:uppercase;letter-spacing:.2em;padding:.3em}#bt .ac-code button{width:40px;height:40px;padding:0;border-radius:50%;background:#fff;color:#141318}
+#bt button.ac-ouvrir{border-radius:40px;border-color:#dcff7a;background:linear-gradient(180deg,#e4ff7a,#a9e22a);color:#14200a;font:400 18px "Dela Gothic One","Arial Black",sans-serif;box-shadow:0 6px 0 #5d8510,0 12px 26px #0008;padding:.75em 1.5em}
+#bt .ac-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:6px 0 22px}#bt .ac-modes button{display:flex;align-items:center;gap:14px;text-align:left;border-radius:22px;background:linear-gradient(115deg,var(--a) 55%,var(--b));padding:14px 18px}
+#bt .ac-modes i{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#ffffff33;font:400 20px "Dela Gothic One","Arial Black",sans-serif;font-style:normal}#bt .ac-modes b{display:block;font:400 19px "Dela Gothic One","Arial Black",sans-serif;text-transform:uppercase}#bt .ac-modes small{color:#fffd}
+#bt .ac-filtres{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}#bt .ac-filtres .puces{justify-content:flex-start;margin:0;flex:1}#bt .ac-filtres input{font-size:15px;text-align:left;padding:.5em 1em;border-radius:30px}
+#bt .ac-grille{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}#bt .ac-grille>p{grid-column:1/-1;text-align:center}
+#bt .ac-grille .pl{position:relative;width:100%;max-width:none;aspect-ratio:auto;margin:0;height:330px;border-radius:22px;overflow:hidden;border:2px solid #b07cff55;background:#2a1f4a;cursor:pointer}#bt .ac-grille .pl.une{grid-column:span 2}#bt .ac-grille .pl:hover{border-color:#ffc83d}
+#bt .ac-grille .mosaique{position:absolute;inset:-12% -8% 18%;display:grid;grid-template-columns:1fr 1fr;gap:8px;rotate:-9deg;aspect-ratio:auto;width:auto;height:auto}#bt .ac-grille .mosaique img{width:100%;height:100%;min-height:0;object-fit:cover;border-radius:12px}
+#bt .ac-grille em{position:absolute;left:12px;top:12px;font-style:normal;font-size:11px;text-transform:uppercase;padding:.2em .8em;border-radius:20px;background:#b06bff}
+#bt .ac-grille .coeur{position:absolute;right:10px;top:10px;width:38px;height:38px;padding:0;border-radius:50%;background:#000a}
+#bt .ac-grille .infos{position:absolute;left:0;right:0;bottom:0;top:auto;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;padding:44px 16px 14px;text-align:left;background:linear-gradient(transparent,#1a1230 45%)}
+#bt .ac-grille .infos b{grid-column:1/-1;font:400 19px/1.25 "Dela Gothic One","Arial Black",sans-serif;text-transform:uppercase;color:#fff;white-space:normal}#bt .ac-grille .une .infos b{font-size:30px}#bt .ac-grille .infos small{color:#ffffffbb}#bt .ac-grille .jouer{border-radius:30px;padding:.35em 1em;font-size:14px}#bt .ac-grille .une .jouer{background:linear-gradient(180deg,#e4ff7a,#a9e22a);color:#14200a;border-color:#dcff7a;font-size:18px}
+#bt .fi{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:center;padding:28px;border-radius:28px;background:linear-gradient(130deg,#7a2f4d,#241a45)}#bt .fi em{font-style:normal;padding:.2em .9em;border-radius:20px;background:#ff5c72;color:#141318;font-size:12px;text-transform:uppercase}#bt .fi h1{text-align:left;text-transform:uppercase;font-size:clamp(28px,4vw,52px);margin:12px 0}
+#bt .fi-chiffres{display:flex;gap:24px;align-items:center;margin-bottom:18px}#bt .fi-chiffres span,#bt .fi-chiffres button{display:flex;flex-direction:column;font-size:11px;text-transform:uppercase;letter-spacing:.1em}#bt .fi-chiffres b{font:400 26px "Dela Gothic One","Arial Black",sans-serif}#bt .fi-chiffres button{border:0;background:none;padding:0}
+#bt .fi-img{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;rotate:3deg;border:6px solid #fff;border-radius:18px;overflow:hidden;max-width:380px;justify-self:center}#bt .fi-img img{width:100%;aspect-ratio:1;object-fit:cover}
+#bt .fi-art{display:flex;flex-wrap:wrap;gap:8px}#bt .fi-art span{padding:.45em 1em;border-radius:30px;background:#ffffff14}#bt .fi-art span.fort{background:#ff5c7244}#bt .bt-page h2{font:400 24px "Dela Gothic One","Arial Black",sans-serif;text-transform:uppercase}
+#bt .bt-defi h1 span{color:#ffc83d}#bt .fi-fait b{color:#ffc83d}
+#bt .qt{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto;text-align:left}#bt .qt>div{display:grid;grid-template-columns:1fr auto;gap:8px;padding:16px 20px;border-radius:20px;background:#1b1922e6;border:2px solid #ffffff24}#bt .qt>div.ok{border-color:#3ddc84}
+#bt .qt u,#bt .pr-barre{grid-column:1/-1;display:block;height:10px;border-radius:10px;background:#ffffff1f;overflow:hidden;text-decoration:none}#bt .qt s,#bt .pr-barre s{display:block;height:100%;background:linear-gradient(90deg,#ffc83d,#ff4d8d);text-decoration:none}
+#bt .pr{width:130px;height:130px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:#1b1922;border:4px solid #ffffff33;font-size:70px}#bt .pr.cadre{border-color:#7fe3ff;box-shadow:0 0 0 6px #fff,0 0 30px #7fe3ff}#bt .pr-barre{max-width:420px;margin:0 auto 8px}#bt .bt-profil .st-stats{margin:20px 0}
+@media (max-width:900px){#bt .ac-grille{grid-template-columns:repeat(2,minmax(0,1fr))}#bt .ac-modes,#bt .fi{grid-template-columns:1fr}}
+@media (max-width:560px){#bt .ac-grille{grid-template-columns:1fr}#bt .ac-grille .pl.une{grid-column:auto}}
 #bt .tete{display:flex;justify-content:center;gap:14px;margin-bottom:12px}#bt .tete>*{background:#1b1922e6;border:1px solid #ffffff24;border-radius:30px;padding:.45em 1.1em}#bt .pts{color:#ffc83d}
 #bt .scene{max-width:640px;margin:0 auto}
 /* affiches qui bougent : seulement sur le menu du blind test, avec le même filtre sombre que les autres menus */
@@ -6925,12 +7323,25 @@ html[data-amb] dialog#bt[data-e=accueil]>.fond-cartes i.p1{opacity:.14}html[data
 #bt form{display:flex;gap:10px}#bt form[hidden]{display:none}#bt form input{flex:1}
 #bt .sugg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}#bt .sugg button{font-size:.9em;padding:.35em .8em}
 #bt .msg{margin:12px 0;min-height:1.4em}
-#bt .buzz{width:170px;height:170px;border-radius:50%;font:400 38px "Dela Gothic One","Arial Black",sans-serif;background:radial-gradient(circle at 35% 30%,#ff7a7a,#c4122f);border:8px solid #ffffff2e;box-shadow:0 0 44px #ff2d5577;margin:0 auto 12px;display:block}
+html[data-amb] #bt button.buzz{position:relative;display:block;width:210px!important;height:200px!important;margin:4px auto 14px!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;cursor:pointer;overflow:visible;transform:none!important;-webkit-tap-highlight-color:transparent}
+html[data-amb] #bt button.buzz::before,html[data-amb] #bt button.buzz::after{content:'';position:absolute;left:0;right:0;margin:auto;border-radius:50%;pointer-events:none}
+html[data-amb] #bt button.buzz::before{bottom:0;top:auto;width:210px;height:104px;background:radial-gradient(ellipse at 50% 28%,#55566a,#23232e 62%,#101016);box-shadow:0 14px 0 #0b0b10,0 24px 34px #000b,inset 0 3px 0 #ffffff30;transform:none;opacity:1;animation:none}
+html[data-amb] #bt button.buzz::after{bottom:30px;top:auto;width:170px;height:66px;background:#0d0d12;box-shadow:inset 0 6px 10px #000,0 2px 0 #ffffff24;transform:none;opacity:1;animation:none}
+#bt .buzz .bz-dome{position:absolute;z-index:1;left:30px;bottom:52px;width:150px;height:118px;border-radius:50% 50% 50% 50%/68% 68% 32% 32%;display:grid;place-items:center;background:radial-gradient(ellipse at 36% 24%,#ffc2c2 0,#ff4d5e 18%,#e0102f 55%,#8d0419);box-shadow:0 22px 0 -2px #7a0314,0 26px 20px #0008,inset 0 -12px 22px #0006;transition:transform .07s,box-shadow .07s,filter .2s}
+#bt .buzz .bz-dome b{font:400 30px/1 "Dela Gothic One","Arial Black",sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 3px 0 #7a0314}
+#bt .buzz:hover:not(:disabled) .bz-dome{filter:brightness(1.12)}
+#bt .buzz.appuie .bz-dome,#bt .buzz:active:not(:disabled) .bz-dome{transform:translateY(19px);box-shadow:0 4px 0 -2px #7a0314,0 6px 8px #0008,inset 0 -12px 22px #0006}
+#bt .buzz.pris .bz-dome{animation:bz-pris .5s infinite alternate}@keyframes bz-pris{to{filter:brightness(1.6) drop-shadow(0 0 26px #ff2d55)}}
+#bt .buzz:disabled{cursor:default}#bt .buzz:disabled:not(.pris) .bz-dome{filter:grayscale(.85) brightness(.6)}
+#bt .jeu .rang>div{flex-wrap:wrap}#bt .rang button.gel{flex:1 0 100%;margin-top:2px;padding:.3em .8em;font-size:13px;border-radius:20px;border-color:#7fe3ff;background:#123a4acc}
+#bt .jeu.avec-buzzer .j-centre{gap:8px}#bt .jeu.avec-buzzer .j-disque{--t:clamp(130px,23vh,260px)}#bt .jeu.avec-buzzer .j-disque .sec b{font-size:34px}#bt .jeu.avec-buzzer .trouves>div{padding:8px 14px;gap:4px 8px}#bt .jeu.avec-buzzer .msg{margin:0}
+html[data-amb] #bt .jeu.amoi button.buzz{display:none!important}
+#bt .jeu.gele .j-centre{position:relative;border-radius:24px;box-shadow:0 0 0 3px #9fe8ff,inset 0 0 70px #7fd8ff88;background:#9fe8ff14}
+#bt .pochette{position:relative}#bt .pochette img.flou{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:blur(27px);clip-path:circle(50%);opacity:.75}#bt .pochette .sec{position:relative;z-index:1;text-shadow:0 2px 12px #000}
+#bt .j-manche h2 em{font-style:normal;color:#ffc83d}
+#bt .s-barre{display:flex;align-items:center;gap:12px}#bt .s-barre input{flex:1;accent-color:#ffc83d;min-width:0}#bt .s-barre b{min-width:4.2em;text-align:right;color:#ffc83d}
+#bt .s-j{position:relative}#bt .s-j button.s-ote{position:absolute;right:4px;top:4px;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px;background:#000a}
 #bt .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0 18px}
-#bt .rang{margin:22px auto 0;max-width:420px;text-align:left}#bt .rang h3{text-align:center}
-#bt .rang div{display:flex;gap:10px;align-items:center;padding:8px 14px;margin-bottom:6px;border-radius:14px;background:#1b1922e6;border:2px solid #ffffff1f}#bt .rang div.moi{border-color:#ffc83d}
-#bt .rang i{font-style:normal;color:#ffc83d;width:1.2em}#bt .rang b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#bt .rang strong{color:#ffe27a}
-@media (min-width:1350px){#bt .rang{position:absolute;right:-190px;top:60px;width:270px;margin:0}}
 #bt .podium-bt{display:flex;gap:14px;justify-content:center;align-items:flex-end;margin:14px 0}
 #bt .podium-bt div{display:flex;flex-direction:column;align-items:center;gap:4px;width:180px;padding:16px 8px;border-radius:24px;border:2px solid #ffffff44;background:#39465e}
 #bt .podium-bt .m1{background:linear-gradient(155deg,#e0a81f,#7a4310);padding-block:30px}#bt .podium-bt .m3{background:#6d3820}#bt .podium-bt i{font-style:normal;font-size:34px}#bt .podium-bt span{font-size:44px}#bt .podium-bt strong{font:400 30px "Dela Gothic One","Arial Black",sans-serif}
