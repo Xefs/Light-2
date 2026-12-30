@@ -5407,6 +5407,36 @@ html #pep .table>main.zone{padding:30px 0 70px}
 #tension .te-infos{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;font-size:clamp(16px,1.8vw,24px);font-weight:700;color:#fff}
 #tension .te-infos i{font-style:normal;padding:.2em .9em;border-radius:30px}
 @keyframes te-tampon{from{opacity:0;transform:scale(1.8)}}
+
+/* le pupitre d'écoute : à gauche sur grand écran, en bas sinon */
+#pep .zone .pupitre{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;margin:12px auto 76px;padding:14px;border-radius:24px;background:linear-gradient(160deg,#221d33f2,#17151ff2);border:2px solid #ffffff1f;box-shadow:0 18px 50px #000a}
+#pep .zone .pupitre .pu-t{display:none;margin:0;font-size:11px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#ffc83d;text-align:left}
+html #pep .zone .pupitre button{min-height:44px;margin:0;padding:.4em .7em;font-size:13px;font-weight:800;line-height:1.2;border-radius:14px}
+html #pep .zone .pupitre button[data-a=suivant]{min-height:56px;padding:.5em 1.2em;font:400 15px/1.2 "Dela Gothic One","Arial Black",sans-serif;background:linear-gradient(180deg,#ffe27a,#ffb31f);color:#1c1400;border-color:#ffe9a0;box-shadow:0 5px 0 #8a6200}
+html #pep .zone .pupitre button[data-a=suivant]:active{transform:translateY(4px);box-shadow:0 1px 0 #8a6200}
+#pep .zone .pupitre .pu-duo{display:flex;flex-wrap:wrap;gap:8px}
+#pep .zone .pupitre .choix{display:flex;gap:3px;padding:4px;border-radius:14px;background:#0007}
+html #pep .zone .pupitre .choix button{flex:1;min-height:34px;border:0;background:none;box-shadow:none;border-radius:10px;padding:.3em .6em;color:#cfc9da}
+html #pep .zone .pupitre .choix button.on{background:#ffc83d;color:#1c1400}
+html #pep .zone .pupitre button.pu-inter{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#0007;color:#fff;border-color:transparent;box-shadow:none}
+#pep .zone .pupitre .pu-inter i{flex:none;position:relative;width:36px;height:20px;border-radius:20px;background:#ffffff2e}
+#pep .zone .pupitre .pu-inter i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}
+#pep .zone .pupitre .pu-inter.or i{background:#3ddc84}#pep .zone .pupitre .pu-inter.or i::after{left:19px}
+#pep .zone .pupitre .son-vol{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 6px;border-radius:14px;background:#0007;border:0}
+html #pep .zone .pupitre .son-vol button{min-height:0;border:0;background:none;box-shadow:none;font-size:1.3em;padding:0 .2em}
+html #pep .zone .pupitre .son-vol input[type=range]{flex:1;min-width:0;width:120px}
+@media (min-width:1380px) and (min-height:600px){
+  #pep .zone .pupitre{position:fixed;z-index:6;left:16px;top:112px;width:clamp(180px,calc((100vw - 1040px) / 2),240px);max-height:calc(100vh - 128px);overflow:auto;box-sizing:border-box;margin:0;flex-direction:column;flex-wrap:nowrap;align-items:stretch;text-align:left}
+  #pep .zone .pupitre>*{flex:none}
+  #pep .zone .pupitre .pu-t{display:block;margin-top:2px}
+  #pep .zone .pupitre .pu-duo button{flex:1 1 90px;min-width:0}
+}
+
+#pep .zone .pupitre .reste{padding:10px 12px;border-radius:14px;background:#0007;font-weight:800;text-align:center}#pep .zone .pupitre .reste b{color:#ffc83d;font-size:1.3em}
+#pep .zone .pupitre .pret,#pep .zone .pupitre .chef{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}#pep .zone .pupitre span:empty{display:none}
+html #pep .zone .pupitre .chef button.or,html #pep .zone .pupitre .pret button.or{min-height:56px;background:linear-gradient(180deg,#ffe27a,#ffb31f);color:#1c1400;border-color:#ffe9a0;box-shadow:0 5px 0 #8a6200}
+@media (min-width:1380px) and (min-height:600px){#pep .zone .pupitre .pret,#pep .zone .pupitre .chef{flex-direction:column;align-items:stretch}}
+#pep .zone .pupitre .choix button{white-space:nowrap}
 img.ph{object-fit:cover;display:block;border-radius:50%}
 .marque{display:flex;flex-direction:column;line-height:1.1}
 #pep .top .grp .marque b{font:400 1.15em/1.2 "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}.marque small{font-size:.62em;letter-spacing:.2em;color:#cfc9da;text-transform:uppercase}
@@ -5627,10 +5657,13 @@ function jeu(){stop();ecran='jeu';const g=groupes[i];votes={};ici=-1;pause=true;
   <div class="table solo"><main class="zone"><div class="pan-an"><small>${tri==='an'?'ANNÉE':tri==='ar'?'ARTISTE':tri==='ge'?'GENRE':'AU HASARD'} · ${esc(groupes[i].titre)} · ÉCOUTE À L'AVEUGLE</small><p class="consigne"></p><div class="tirets" hidden></div></div>
   <div class="chrono"><i style="width:100%"></i><span>⏳ ${S.duree} s</span></div>
   <div class="mcartes">${l.map((s,k)=>`<div class="mc cs" data-k="${k}"><button class="face dos poc" data-son="${k}" aria-label="Musique ${k+1}"></button><i class="ty coin" hidden></i><div class="infos" hidden><b class="an"></b><span class="t"></span><small class="a"></small></div><button class="coeur garde" data-garde="${k}" title="Je garde" aria-label="Je garde" disabled>❤️</button></div>`).join('')}</div>
-  <p class="msg"></p><div class="dock">${pages()>1?`<button data-a="page-" ${page?'':'disabled'} title="10 musiques d'avant">⏪ ${page+1}/${pages()}</button>`:''}${tri==='an'?`<button data-a="prec" ${i?'':'disabled'}>← ${i?groupes[i-1].titre:''}</button>`:''}
-   <button data-a="replay" title="Réécouter (R)">⏮ Réécouter</button><button data-a="pause" title="Pause (P)">▶ Lire</button><button class="or" data-a="suivant" title="Suivante (Espace)"></button>
-   ${tri==='an'?`<button data-a="proch" ${i<groupes.length-1?'':'disabled'}>${i<groupes.length-1?groupes[i+1].titre:''} →</button>`:`<button data-a="nouveau">${suite()}</button>`}${pages()>1?`<button data-a="page+" ${page<pages()-1?'':'disabled'} title="10 musiques suivantes">10 de plus ⏩</button>`:''}
-   <span class="choix">⏱️ ${opt(8,'8 s')}${opt(15,'15 s')}${opt(30,'30 s')}</span><button data-a="rapide" class="${S.rapide?'or':''}">⚡ Mode rapide</button>${reglage()}</div></main>
+  <p class="msg"></p><div class="pupitre" role="group" aria-label="Commandes d'écoute"><p class="pu-t">🎧 Lecture</p>
+   <button class="or" data-a="suivant" title="Suivante (Espace)"></button>
+   <div class="pu-duo"><button data-a="replay" title="Réécouter (R)">⏮ Réécouter</button><button data-a="pause" title="Pause (P)">▶ Lire</button></div>
+   <div class="pu-duo">${tri==='an'?`<button data-a="prec" ${i?'':'disabled'}>← ${i?groupes[i-1].titre:''}</button><button data-a="proch" ${i<groupes.length-1?'':'disabled'}>${i<groupes.length-1?groupes[i+1].titre:''} →</button>`:`<button data-a="nouveau">${suite()}</button>`}</div>
+   ${pages()>1?`<div class="pu-duo"><button data-a="page-" ${page?'':'disabled'} title="10 musiques d'avant">⏪ ${page+1}/${pages()}</button><button data-a="page+" ${page<pages()-1?'':'disabled'} title="10 musiques suivantes">10 de plus ⏩</button></div>`:''}
+   <p class="pu-t">⏱️ Durée</p><span class="choix">${opt(8,'8 s')}${opt(15,'15 s')}${opt(30,'30 s')}</span>
+   <button data-a="rapide" class="pu-inter ${S.rapide?'or':''}">⚡ Mode rapide<i></i></button>${reglage()}</div></main>
   <aside class="cote"><div class="volets"><button data-vsolo="gardees">⭐ Gardées</button><button data-vsolo="regles">❓ Règles</button></div><div class="volet v-gardees"></div>
   <div class="volet v-regles v-aide"><div class="regle r1"><i>🙈</i><div><b>À l'aveugle</b><p>Lance les musiques une par une, sans voir leur nom.</p></div></div><div class="regle r2"><i>❤️</i><div><b>Garde</b><p>Clique sur le cœur des musiques qui te plaisent.</p></div></div><div class="regle r5"><i>🏅</i><div><b>Palmarès</b><p>Retrouve toutes tes musiques gardées en haut.</p></div></div><div class="touches"><span><kbd>Espace</kbd> suivante</span><span><kbd>P</kbd> pause</span><span><kbd>R</kbd> réécouter</span></div></div></aside></div>`);
   dessine();majorite()}
@@ -5888,7 +5921,7 @@ function squelette(){const s=salon.salon,code=s.code;
   const titre=s.phase==='lobby'?'EN ATTENTE DES JOUEURS':s.phase==='choix'?`MANCHE ${s.manche} / ${s.manches} · CHOISIS À L'AVEUGLE`:`MANCHE ${s.manche} / ${s.manches} · RÉVÉLATION`;
   const zone=s.phase==='lobby'?`<div class="code">${esc(code)}</div><p class="sous">Donne ce code à tes amis pour qu'ils te rejoignent.</p><section class="bloc reglage-partie"><h2>⚙️ Réglages de la partie</h2><div class="regles"></div><div class="depart"></div></section>`
     :(s.phase==='choix'?'<div class="chrono"><i></i><span></span></div>':'<div class="banniere"></div>')+'<div class="mcartes"></div>';
-  return `${barre('👥 Salon','accueil',extra)}<div class="table"><main class="zone"><div class="pan-an"><small>${titre}</small></div>${zone}<p class="msg"></p>${s.phase==='lobby'?'':'<div class="dock"><span class="reste"></span><span class="pret"></span><span class="chef"></span>'+reglage()+'</div>'}</main>
+  return `${barre('👥 Salon','accueil',extra)}<div class="table"><main class="zone"><div class="pan-an"><small>${titre}</small></div>${zone}<p class="msg"></p>${s.phase==='lobby'?'':'<div class="pupitre" role="group" aria-label="Commandes de la partie"><p class="pu-t">👥 La partie</p><span class="reste"></span><span class="pret"></span><span class="chef"></span>'+reglage()+'</div>'}</main>
   <aside class="cote"><div class="volets"><button data-volet="scores">🏆 Scores</button><button data-volet="manches">📜 Manches</button><button data-volet="regles">❓ Règles</button></div><div class="volet v-scores"></div><div class="volet v-manches"></div>
   <div class="volet v-regles"><div class="regle r1"><i>🙈</i><div><b>À l'aveugle</b><p>Les 10 musiques sont choisies sans les écouter.</p></div></div><div class="regle r2"><i>👍</i><div><b>Choisis</b><p>Une carte prise n'est plus libre pour les autres. Puis « Je suis prêt ».</p></div></div><div class="regle r3"><i>🔄</i><div><b>Révélation</b><p>L'hôte 👑 retourne les cartes une par une.</p></div></div><div class="regle r4"><i>🎯</i><div><b>Les points</b><p>L'hôte donne jusqu'à 1 point par choix, dans le classement.</p></div></div><div class="regle r5"><i>❤️</i><div><b>Coup de cœur</b><p>Il montre à l'hôte ta musique préférée.</p></div></div><div class="touches"><span><kbd>1-0</kbd> choisir</span><span><kbd>Entrée</kbd> prêt</span><span><kbd>Espace</kbd> suivante (hôte)</span><span><kbd>D</kbd> dessiner</span></div></div>
   <div class="outils" hidden></div></aside></div>`}
@@ -6089,12 +6122,12 @@ function tension(k){annuleTension();const s=salon.salon,x=PARID.get(+s.cartes[k]
     <div class="te-ligne te-infos"><i class="ty ${x.type}">${etiquette(x)}</i><span>🎤 ${esc(x.a)}</span><span>📅 ${esc(x.an)}</span></div></div>`;
   dlg.append(scene);
   const montre2=c=>{scene?.querySelector(c)?.classList.add('la')};
-  /* tout le texte tombe en une seconde, et la musique part juste après */
-  [[0,'.te-anime'],[350,'.te-titre'],[650,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
-  son('monte',0,1);
-  dans(1000,()=>{mystere=-1;joue(x.id,()=>{joueeSalon=-1;marque()},lien);joueeSalon=k;affiche_salon()});
-  dans(2600,()=>scene?.classList.add('fin'));
-  dans(3000,annuleTension);
+  /* tout le texte tombe en deux secondes, et la musique part juste après */
+  [[0,'.te-anime'],[700,'.te-titre'],[1300,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
+  son('monte',0,2);
+  dans(2000,()=>{mystere=-1;joue(x.id,()=>{joueeSalon=-1;marque()},lien);joueeSalon=k;affiche_salon()});
+  dans(3600,()=>scene?.classList.add('fin'));
+  dans(4000,annuleTension);
   return true}
 /* ===== Profil : photo, bannière, informations et paramètres ===== */
 S.profil=Object.assign({nom:'Joueur',avatar:'🦊',photo:'',banniere:'',bio:'',anime:''},S.profil);
@@ -7422,6 +7455,7 @@ html[data-amb] #bt .rg button.rg-inter{display:flex;align-items:center;gap:10px;
 #bt .pl em{position:absolute;left:10px;top:10px;z-index:1;font-style:normal;font-size:12px;text-transform:uppercase;border-radius:30px;padding:.3em .8em;background:#b06bff;color:#fff}
 #bt .pl .coeur{position:absolute;right:8px;top:8px;z-index:2;width:38px;height:38px;padding:0;border-radius:50%;background:#000a}
 #bt .pl .infos{position:absolute;left:14px;right:14px;bottom:12px;z-index:1}#bt .pl .infos b{display:block;font:400 17px/1.25 "Dela Gothic One","Arial Black",sans-serif}#bt .pl .infos small{color:#d8d3e6}
+@media (min-width:1380px) and (min-height:600px){#bt .barre-sel{left:16px!important;right:auto!important;top:112px!important;bottom:auto!important;transform:none!important;width:clamp(180px,calc((100vw - 1040px) / 2),240px)!important;box-sizing:border-box;flex-direction:column!important;align-items:stretch!important;text-align:center;border-radius:24px!important}}
 #bt .barre-sel{position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:4;width:min(720px,94vw);display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px 10px 22px;border-radius:24px;background:#1b1922f7;border:1px solid #ffffff33;box-shadow:0 18px 50px #000d}
 #bt .barre-sel span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 #bt .bt-choix{width:min(1100px,94vw);padding-bottom:120px}
