@@ -5459,6 +5459,8 @@ html #pep .zone .pupitre .chef button.or,html #pep .zone .pupitre .pret button.o
   #pep .zone .pupitre .reste{padding:6px 10px}
   #pep .zone .pupitre .ecoute-reg .choix{flex-wrap:wrap}html #pep .zone .pupitre .ecoute-reg .choix button{flex:1 1 30%;min-height:28px;padding:.2em .3em;font-size:12px}
 }
+
+#pep .mc.autre .dos:not(:disabled){cursor:pointer}
 img.ph{object-fit:cover;display:block;border-radius:50%}
 .marque{display:flex;flex-direction:column;line-height:1.1}
 #pep .top .grp .marque b{font:400 1.15em/1.2 "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}.marque small{font-size:.62em;letter-spacing:.2em;color:#cfc9da;text-transform:uppercase}
@@ -6005,8 +6007,9 @@ function dessine_cartes(choix){const s=salon.salon,b=$('.mcartes'),rev=s.phase!=
   if(!b.children.length)b.innerHTML=s.cartes.map((id,k)=>`<div class="mc" data-mc="${k}"></div>`).join('');
   s.cartes.forEach((id,k)=>{const el=b.children[k],x=PARID.get(+id),vue=rev&&s.reveles.includes(k)&&k!==mystere,ch=choix.filter(c=>c.carte===k),mien=ch.find(c=>c.id===salon.moi);
     const num=String(k+1).padStart(2,'0');
-    const autre=!rev&&!mien?(salon.pris||[]).find(c=>c.carte===k):null;
-    const h=autre?`<button class="face dos" style="--j:${couleurDe(autre.id)}" disabled><span>${num}</span><u>🔒 ${esc(J[autre.id]?.pseudo||'?')}</u></button>`
+    /* les cartes prises par les autres restent marquées, avant et pendant la révélation */
+    const autre=!vue&&!mien?(salon.pris||[]).find(c=>c.carte===k):null;
+    const h=autre?`<button class="face dos" style="--j:${couleurDe(autre.id)}" ${rev&&jeSuisHote()?`data-retourne="${k}" title="Retourner"`:'disabled'}><span>${num}</span><u>🔒 ${esc(J[autre.id]?.pseudo||'?')}</u></button>`
       :vue?`<button class="face" data-ecoute="${k}" aria-label="Réécouter">${x?`<img src="${affiche(x)}" alt="${esc(x.anime)}">`:''}</button><i class="ty coin ${x?.type}">${x?etiquette(x):''}</i><div class="infos"><b title="${esc(x?.anime||'')}">${esc(x?x.anime:'?')}</b><span>${esc(x?.t||'')}</span><small>${esc(x?.a||'')}${x?' · '+x.an:''}</small>
         ${ch.length?`<div class="qui">${ch.map(c=>`<em style="--j:${couleurDe(c.id)}" title="${esc(J[c.id]?.pseudo||'?')}">${portrait(J[c.id]?.avatar,photos.get(c.id))} ${esc(J[c.id]?.pseudo||'?')}${c.coeur?' ❤️':''}</em>`).join('')}</div>`:''}</div>`
       :`<button class="face dos" ${rev?`data-retourne="${k}"`:`data-choix="${k}"`}><span>${num}</span><u>${rev?(mien?(mien.coeur?'❤️ Ton coup de cœur':'✅ Ton choix'):jeSuisHote()?'Retourner':'?'):mien?'✅ Choisie':'Choisir'}</u></button>`+
