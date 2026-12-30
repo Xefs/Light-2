@@ -6691,17 +6691,44 @@ function netO(x){const o={...DEF},v=x||{},entre=(k,a,b)=>{const n=Math.round(+v[
   if(['non','hote','tous'].includes(v.gel))o.gel=v.gel;for(const k of ['indice','flou','depart','sugg','strict','malus','final'])if(typeof v[k]==='boolean')o[k]=v[k];return o}
 const opts=()=>netO(R.opt);
 const OUI={indice:['💡 Indice à mi-temps','Indice'],flou:['🖼️ Affiche floutée','Affiche floutée'],depart:['🎲 Départ au hasard','Départ au hasard'],sugg:['🔤 Propositions de noms','Propositions'],strict:['✍️ Sans faute permise','Sans faute'],malus:['➖ -25 par erreur','Malus'],final:['✨ Dernière manche ×2','Finale ×2']};
-function reglagesPlus(o){const pc=(k,l)=>`<div class="puces">${l.map(([v,n])=>`<button data-o="${k}" data-v="${v}" class="${o[k]==v?'on':''}">${n}</button>`).join('')}</div>`,
-  barre=(k,a,b,t)=>`<label class="s-barre"><input type="range" data-ob="${k}" min="${a}" max="${b}" step="1" value="${o[k]}" aria-label="${t}"><b>${o[k]?o[k]+' s':'Aucun'}</b></label>`;
-  return `<h4>⏳ Cooldown après une erreur</h4>${barre('cool',0,10,'Cooldown après une erreur')}
-    <h4>❄️ Qui peut geler un joueur</h4>${pc('gel',[['non','Personne'],['hote','Moi seul'],['tous','Tout le monde']])}
-    ${o.gel!=='non'?`<h4>Durée du gel</h4>${barre('geld',1,10,'Durée du gel')}<h4>Gels par joueur et par partie</h4>${pc('geln',[[1,'1'],[3,'3'],[5,'5'],[99,'∞']])}`:''}
-    <h4>Essais par manche</h4>${pc('essais',[[0,'∞'],[1,'1'],[3,'3'],[5,'5']])}
-    <h4>Durée de l'extrait</h4>${pc('ecoute',[[0,'Entier'],[1,'1 s'],[3,'3 s'],[5,'5 s'],[10,'10 s']])}
-    <h4>Pause entre les manches</h4>${pc('pause',[[3,'3 s'],[6,'6 s'],[10,'10 s']])}
-    <h4>Plus</h4><div class="puces">${Object.entries(OUI).map(([k,[n]])=>`<button data-ov="${k}" class="${o[k]?'on':''}">${n}</button>`).join('')}</div>`}
-function resume(o){const l=[];if(o.cool)l.push('⏳ Cooldown '+o.cool+' s');if(o.gel!=='non')l.push('❄️ Gel '+o.geld+' s · '+(o.gel==='hote'?'hôte':'tous'));if(o.essais)l.push(o.essais+' essai'+(o.essais>1?'s':''));if(o.ecoute)l.push('🎧 Extrait '+o.ecoute+' s');
-  for(const k in OUI)if(k!=='sugg'&&o[k])l.push(OUI[k][1]);if(!o.sugg)l.push('Sans propositions');return l.length?`<div class="s-devine"><h4>En plus</h4>${l.map(x=>`<span>${x}</span>`).join('')}</div>`:''}
+function fenetreReglages(cfg){const o=netO(cfg.o);
+  const seg=(attr,val,l)=>`<div class="rg-seg">${l.map(([v,n])=>`<button ${attr(v)} class="${val==v?'on':''}">${n}</button>`).join('')}</div>`;
+  const ligne=(titre,corps,aide)=>`<div class="rg-ligne"><span>${titre}${aide?`<small>${aide}</small>`:''}</span>${corps}</div>`;
+  const inter=(attr,on,titre,aide)=>`<button class="rg-inter ${on?'oui':''}" ${attr} role="switch" aria-checked="${!!on}"><span>${titre}<small>${aide}</small></span><i></i></button>`;
+  const opt=(k,l)=>seg(v=>`data-o="${k}" data-v="${v}"`,o[k],l);
+  const barre=(k,a,b,t)=>`<label class="rg-barre"><input type="range" data-ob="${k}" min="${a}" max="${b}" step="1" value="${o[k]}" aria-label="${t}"><b>${o[k]?o[k]+' s':'Aucun'}</b></label>`;
+  return `<div class="rg" role="dialog" aria-label="Réglages de la salle">
+   <header><h2>⚙️ Réglages</h2><button class="rg-zero" data-a="s-defaut">↺ Par défaut</button><button class="rg-ok" data-a="s-modifier">✔ Terminé</button></header>
+   <div class="rg-cols">
+    <section><h3>🎮 La partie</h3>
+     ${ligne('Temps',seg(v=>`data-r="d" data-v="${v}"`,cfg.d,[[10,'10 s'],[20,'20 s'],[25,'25 s'],[30,'30 s']]))}
+     ${ligne('Manches',seg(v=>`data-r="n" data-v="${v}"`,cfg.n,[[5,'5'],[10,'10'],[20,'20'],[30,'30']]))}
+     ${ligne('Pause',opt('pause',[[3,'3 s'],[6,'6 s'],[10,'10 s']]),'entre les manches')}
+     ${ligne('À deviner',`<div class="rg-seg plusieurs">${Object.entries(DEVINE).map(([k,n])=>`<button data-dev="${k}" class="${cfg.devine.includes(k)?'on':''}">${k==='artiste'?'Artiste':n}</button>`).join('')}</div>`)}
+     ${inter('data-oui="bonus"',cfg.bonus,'⚡ Bonus vitesse','Plus vite, plus de points')}
+     ${inter('data-oui="alea"',cfg.alea,'🔀 Ordre aléatoire','Morceaux mélangés')}
+     ${inter('data-ov="final"',o.final,'✨ Finale ×2','La dernière manche compte double')}
+    </section>
+    <section><h3>🎧 Extrait et aides</h3>
+     ${ligne('Extrait',opt('ecoute',[[0,'Entier'],[1,'1 s'],[3,'3 s'],[5,'5 s'],[10,'10 s']]))}
+     ${inter('data-ov="depart"',o.depart,'🎲 Départ au hasard','Pas toujours depuis le début')}
+     ${inter('data-ov="indice"',o.indice,'💡 Indice','Premières lettres à mi-temps')}
+     ${inter('data-ov="flou"',o.flou,'🖼️ Affiche floutée','Elle devient nette peu à peu')}
+     ${inter('data-ov="sugg"',o.sugg,'🔤 Propositions','Noms proposés pendant la saisie')}
+     ${inter('data-ov="strict"',o.strict,'✍️ Sans faute','Aucune faute de frappe permise')}
+    </section>
+    <section><h3>🔥 Difficulté</h3>
+     ${ligne('Cooldown',barre('cool',0,10,'Cooldown après une erreur'),'après une erreur')}
+     ${ligne('Essais',opt('essais',[[0,'∞'],[1,'1'],[3,'3'],[5,'5']]),'par manche')}
+     ${inter('data-ov="malus"',o.malus,'➖ Malus','-25 points par erreur')}
+     <h3>❄️ Gel d'un joueur</h3>
+     ${ligne('Qui',opt('gel',[['non','Personne'],['hote','Moi'],['tous','Tous']]))}
+     <div class="rg-gel ${o.gel==='non'?'eteint':''}">${ligne('Durée',barre('geld',1,10,'Durée du gel'))}${ligne('Par joueur',opt('geln',[[1,'1'],[3,'3'],[5,'5'],[99,'∞']]))}</div>
+    </section></div></div>`}
+function resume(cfg){const o=netO(cfg.o),l=[`⏱️ ${+cfg.d} s`,`🎯 ${+cfg.n} manches`];
+  if(cfg.bonus)l.push('⚡ Bonus');if(cfg.alea)l.push('🔀 Aléatoire');if(o.cool)l.push('⏳ Cooldown '+o.cool+' s');if(o.gel!=='non')l.push('❄️ Gel '+o.geld+' s');if(o.essais)l.push('✋ '+o.essais+' essai'+(o.essais>1?'s':''));if(o.ecoute)l.push('🎧 '+o.ecoute+' s');
+  for(const k in OUI)if(k!=='sugg'&&o[k])l.push(OUI[k][0]);if(!o.sugg)l.push('🔤 Sans propositions');
+  return `<div class="rg-puces">${l.map(x=>`<span>${x}</span>`).join('')}</div><div class="s-devine"><h4>À deviner</h4>${Object.entries(DEVINE).filter(([k])=>cfg.devine.includes(k)).map(([k,n])=>`<span class="${k}">${n}</span>`).join('')}</div>`}
 const reglagesSalle=()=>({n:R.n,d:R.d,bonus:R.bonus,alea:R.alea,devine:R.devine,o:opts()});
 /* la carte de la playlist : six affiches, le nom et le nombre de morceaux */
 function fiche(){const l=choisies(),sons=[...new Set(l.flatMap(p=>p.sons))],vus=new Set(),img=[];
@@ -6850,18 +6877,14 @@ function lobby(){if(!salon)return;const l=Object.entries(salon.joueurs),hote=sal
       <div class="s-code"><b>${salon.code}</b><button data-a="s-partage">🔗 Partager</button></div><button data-a="s-inviter" class="s-inviter">👥 Inviter des amis</button></header>
     <div class="s-gauche"><section class="s-pl"></section><section class="s-reg"></section></div>
     <div class="s-centre"><div class="s-modes"></div><section class="s-salle-joueurs"><h2>Joueurs <em></em></h2><div class="s-joueurs"></div><div class="s-lancer"></div><p class="msg"></p></section></div>
-    <section class="s-chat"><h2>Chat</h2><div class="s-fil" aria-live="polite"></div><form class="s-form" autocomplete="off"><input name="t" maxlength="200" placeholder="Envoyer un message…" aria-label="Message"><button aria-label="Envoyer">➤</button></form></section></div>`);
+    <section class="s-chat"><h2>Chat</h2><div class="s-fil" aria-live="polite"></div><form class="s-form" autocomplete="off"><input name="t" maxlength="200" placeholder="Envoyer un message…" aria-label="Message"><button aria-label="Envoyer">➤</button></form></section></div><div class="reg-fond" hidden></div>`);
   $('.s-nom h1').textContent='Salle de '+(chef?chef[1].nom:'…');
   const p=hote?fiche():salon.pl,cfg=hote?reglagesSalle():salon.cfg;
   pose('.s-pl',p?`<div class="s-affiches">${p.img.map(x=>`<img src="${affiche(x)}" alt="">`).join('')}</div>
     <div class="s-titre"><h2>${esc(p.titre)}</h2>${p.id?`<button data-a="s-coeur" data-id="${esc(p.id)}" aria-label="Favorite">${R.fav.includes(p.id)?'❤️':'🤍'}</button>`:''}</div>
     <p>${Number(p.total)||0} morceaux</p>${p.noms.length>1?etiquettes(p.noms):''}${hote?'<button data-a="changer" class="s-blanc">🔀 Changer</button>':''}`:'<p>Playlist choisie par l\'hôte…</p>');
-  pose('.s-reg',cfg?`<div class="s-ligne"><h3>Réglages</h3>${hote?`<button data-a="s-modifier">${salon.edite?'✔ Terminé':'▾ Modifier'}</button>`:''}</div>
-    ${hote&&salon.edite?`<h4>Temps par manche</h4>${puces('d',[[10,'10 s'],[20,'20 s'],[25,'25 s'],[30,'30 s']])}<h4>Manches</h4>${puces('n',[[5,'5'],[10,'10'],[20,'20'],[30,'30']])}
-      <h4>Options</h4><div class="puces"><button data-oui="bonus" class="${cfg.bonus?'on':''}">⚡ Bonus vitesse</button><button data-oui="alea" class="${cfg.alea?'on':''}">🔀 Ordre aléatoire</button></div>
-      <h4>À deviner</h4><div class="puces">${Object.entries(DEVINE).map(([k,n])=>`<button data-dev="${k}" class="${cfg.devine.includes(k)?'on':''}">${n}</button>`).join('')}</div>${reglagesPlus(netO(cfg.o))}`
-    :`<div class="s-puces"><span><b class="a">${+cfg.d} s</b>par manche</span><span><b class="b">${+cfg.n}</b>manches</span><span><b class="c">⚡</b>${cfg.bonus?'Bonus vitesse':'Sans bonus'}</span><span><b class="d">🔀</b>${cfg.alea?'Ordre aléatoire':'Dans l\'ordre'}</span></div>
-      <div class="s-devine"><h4>À deviner</h4>${Object.entries(DEVINE).filter(([k])=>cfg.devine.includes(k)).map(([k,n])=>`<span class="${k}">${n}</span>`).join('')}</div>${resume(netO(cfg.o))}`}`:'');
+  pose('.s-reg',cfg?`<div class="s-ligne"><h3>Réglages</h3>${hote?'<button data-a="s-modifier" class="rg-ouvre">⚙️ Modifier</button>':''}</div>${resume(cfg)}`:'');
+  const fond=$('.reg-fond');fond.hidden=!(hote&&salon.edite);pose('.reg-fond',fond.hidden?'':fenetreReglages(cfg));
   pose('.s-modes',Object.entries(MODES_SALLE).map(([k,[i,n,d]])=>`<button class="m-${k} ${salon.mode===k?'on':''}" data-m="${k}" ${hote?'':'disabled'}><i>${i}</i><b>${n}</b><small>${d}</small></button>`).join(''));
   $('.s-salle-joueurs h2 em').textContent=l.length;
   const places=Math.max(l.length,salon.mode==='duel'?2:8);
@@ -7112,6 +7135,7 @@ dlg.addEventListener('click',e=>{const b=e.target.closest('button,[data-a],[data
   else if(a==='s-partage'){if(salon)copie_texte(b,lienSalle())}
   else if(a==='s-inviter'){if(salon)copie_texte(b,'Rejoins ma salle de blind test sur Light : '+lienSalle()+' (code '+salon.code+')')}
   else if(a==='s-modifier'){salon.edite=!salon.edite;lobby()}
+  else if(a==='s-defaut'){Object.assign(R,{d:20,n:10,bonus:true,alea:true,devine:['anime','titre','artiste'],opt:{...DEF}});sauve();annonce();lobby()}
   else if(a==='s-coeur'){R.fav=R.fav.includes(d.id)?R.fav.filter(x=>x!==d.id):[...R.fav,d.id];sauve();lobby()}
   else if(a==='s-retour'){envoie('salle')}
   else if(a==='muet'){const v=volume();if(v){avantMuet=v;change(0)}else change(avantMuet)}else if(a==='go')solo();else if(a==='defi')defi();else if(a==='amis')amis();else if(a==='passe')revele();else if(a==='suite')suivante();
@@ -7134,6 +7158,8 @@ const enfonce=()=>{const b=$('.buzz');if(!b||b.disabled)return;b.classList.add('
 dlg.addEventListener('pointerdown',e=>{if(e.target.closest('.buzz'))enfonce()});
 addEventListener('keydown',e=>{if(e.code!=='Space'||!dlg.open||ecran!=='jeu'||e.repeat||/INPUT|TEXTAREA/.test(e.target.tagName))return;const b=$('.buzz');if(b){e.preventDefault();if(!b.disabled){enfonce();b.click()}}});
 dlg.addEventListener('change',e=>{const k=e.target.dataset?.ob;if(!k||!salon)return;R.opt={...opts(),[k]:+e.target.value};sauve();annonce();lobby()});
+dlg.addEventListener('click',e=>{if(salon&&e.target.classList.contains('reg-fond')){salon.edite=false;lobby()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&dlg.open&&salon?.edite&&ecran==='lobby'){e.preventDefault();e.stopPropagation();salon.edite=false;lobby()}},true);
 addEventListener('light-blindtest',ouvre);
 {const c=(new URLSearchParams(location.search).get('salle')||'').toUpperCase();
   if(/^[A-Z0-9]{4}$/.test(c))setTimeout(()=>{ouvre();amis('Tu es invité : choisis ton pseudo puis touche « Rejoindre ».');$('#bt-code').value=c},3200)}
@@ -7339,6 +7365,25 @@ html[data-amb] #bt .jeu.amoi button.buzz{display:none!important}
 #bt .jeu.gele .j-centre{position:relative;border-radius:24px;box-shadow:0 0 0 3px #9fe8ff,inset 0 0 70px #7fd8ff88;background:#9fe8ff14}
 #bt .pochette{position:relative}#bt .pochette img.flou{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:blur(27px);clip-path:circle(50%);opacity:.75}#bt .pochette .sec{position:relative;z-index:1;text-shadow:0 2px 12px #000}
 #bt .j-manche h2 em{font-style:normal;color:#ffc83d}
+#bt .reg-fond{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:12px;background:#08060ed9;backdrop-filter:blur(6px)}#bt .reg-fond[hidden]{display:none}
+#bt .rg{width:min(1080px,100%);max-height:calc(100vh - 24px);overflow:auto;text-align:left;border-radius:24px;background:#17151f;border:2px solid #ffffff1f;box-shadow:0 30px 80px #000c;padding:16px 20px 20px}
+#bt .rg header{display:flex;align-items:center;gap:10px;margin-bottom:12px}#bt .rg h2{flex:1;margin:0;font:400 22px "Dela Gothic One","Arial Black",sans-serif}
+html[data-amb] #bt .rg button{margin:0;min-height:0;font-size:13px;line-height:1.2;box-shadow:none;transform:none}
+html[data-amb] #bt .rg header button{padding:8px 16px;border-radius:30px}html[data-amb] #bt .rg header button.rg-ok{background:linear-gradient(180deg,#e4ff7a,#a9e22a);color:#14200a;border-color:#dcff7a}
+#bt .rg-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+#bt .rg section{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:18px;background:#ffffff0a}
+#bt .rg h3{margin:2px 0 0;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ffc83d}
+#bt .rg-ligne{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700}#bt .rg small{display:block;font-weight:400;font-size:11px;color:#ffffff8c}#bt .rg-ligne>span small{display:inline;margin-left:6px}
+#bt .rg-seg{display:flex;gap:2px;padding:3px;border-radius:12px;background:#0006}
+html[data-amb] #bt .rg .rg-seg button{flex:1;min-width:0;padding:7px 4px;border:0;border-radius:9px;background:none;color:#cfc9da;outline:0}
+html[data-amb] #bt .rg .rg-seg button.on{background:#ffc83d;color:#1c1400;font-weight:900}
+html[data-amb] #bt .rg button.rg-inter{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;text-align:left;border:0;border-radius:12px;background:#0004;color:#fff;outline:0;font-weight:700}
+#bt .rg-inter span{flex:1;min-width:0}#bt .rg-inter i{flex:none;position:relative;width:36px;height:20px;border-radius:20px;background:#ffffff2e;transition:background .15s}
+#bt .rg-inter i::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s}#bt .rg-inter.oui i{background:#3ddc84}#bt .rg-inter.oui i::after{left:19px}
+#bt .rg-barre{display:flex;align-items:center;gap:10px;padding:4px 10px;border-radius:12px;background:#0006}#bt .rg-barre input{flex:1;min-width:0;accent-color:#ffc83d}#bt .rg-barre b{min-width:3.8em;text-align:right;color:#ffc83d}
+#bt .rg-gel{display:flex;flex-direction:column;gap:8px}#bt .rg-gel.eteint{opacity:.3;pointer-events:none}
+#bt .rg-puces{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#bt .rg-puces span{padding:4px 10px;border-radius:20px;background:#ffffff14;font-size:12px;font-weight:700}
+@media (max-width:900px){#bt .rg-cols{grid-template-columns:1fr}}
 #bt .s-barre{display:flex;align-items:center;gap:12px}#bt .s-barre input{flex:1;accent-color:#ffc83d;min-width:0}#bt .s-barre b{min-width:4.2em;text-align:right;color:#ffc83d}
 #bt .s-j{position:relative}#bt .s-j button.s-ote{position:absolute;right:4px;top:4px;width:26px;height:26px;padding:0;border-radius:50%;font-size:12px;background:#000a}
 #bt .actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:8px 0 18px}
