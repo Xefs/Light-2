@@ -5437,6 +5437,17 @@ html #pep .zone .pupitre .son-vol input[type=range]{flex:1;min-width:0;width:120
 html #pep .zone .pupitre .chef button.or,html #pep .zone .pupitre .pret button.or{min-height:56px;background:linear-gradient(180deg,#ffe27a,#ffb31f);color:#1c1400;border-color:#ffe9a0;box-shadow:0 5px 0 #8a6200}
 @media (min-width:1380px) and (min-height:600px){#pep .zone .pupitre .pret,#pep .zone .pupitre .chef{flex-direction:column;align-items:stretch}}
 #pep .zone .pupitre .choix button{white-space:nowrap}
+/* reveal : l'affiche en grande carte, les textes par-dessus */
+#tension .te-contenu{gap:12px;width:auto;max-width:94vw;text-shadow:none}#tension p.te-num,#tension .te-qui{text-shadow:0 2px 6px #000}
+#tension .te-carte{--c:#ffc83d;position:relative;height:min(68vh,620px);aspect-ratio:2/3;max-width:92vw;border-radius:26px;overflow:hidden;border:4px solid var(--c);background:#17151f;box-shadow:0 30px 80px #000d,0 0 60px color-mix(in srgb,var(--c) 55%,transparent);animation:te-carte .35s cubic-bezier(.2,1.4,.35,1) both}
+#tension .te-carte.op{--c:#ff8a3d}#tension .te-carte.ed{--c:#7c6cff}#tension .te-carte.ost{--c:#2fbf8f}
+@keyframes te-carte{from{opacity:0;transform:scale(.7) rotate(-6deg)}}
+#tension .te-carte img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#tension .te-bas{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:70px 14px 16px;background:linear-gradient(transparent,#0d0b14e6 34%,#0d0b14 100%)}
+#tension .te-carte .te-anime b{font:400 clamp(20px,3.6vh,34px)/1.12 "Dela Gothic One","Arial Black",sans-serif;text-shadow:0 3px 10px #000}
+#tension .te-carte .te-titre{display:flex;flex-direction:column;align-items:center;gap:8px}#tension .te-carte .te-titre b{font-size:clamp(16px,2.6vh,24px);font-weight:900;line-height:1.2;color:#ffc83d}
+#tension .te-carte .te-titre i{font-style:normal;font-weight:900;font-size:clamp(13px,1.8vh,16px);padding:.2em 1em;border-radius:30px;background:var(--c);color:#fff}
+#tension .te-carte .te-infos{gap:4px 14px;font-size:clamp(13px,1.9vh,17px);color:#ffffffd9;border-top:1px solid #ffffff2e;padding-top:8px;width:100%}
 img.ph{object-fit:cover;display:block;border-radius:50%}
 .marque{display:flex;flex-direction:column;line-height:1.1}
 #pep .top .grp .marque b{font:400 1.15em/1.2 "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}.marque small{font-size:.62em;letter-spacing:.2em;color:#cfc9da;text-transform:uppercase}
@@ -6117,17 +6128,18 @@ function tension(k){annuleTension();const s=salon.salon,x=PARID.get(+s.cartes[k]
   scene.innerHTML=`<div class="te-contenu">
     <p class="te-num">CARTE ${String(k+1).padStart(2,'0')}</p>
     <div class="te-qui">${qui.map(c=>`<em style="--j:${couleurDe(c.id)}">${portrait(J[c.id]?.avatar,photos.get(c.id))} ${esc(J[c.id]?.pseudo||'?')}${c.coeur?' ❤️':''}</em>`).join('')}</div>
-    <div class="te-ligne te-anime"><small>📺 L'animé</small><b>${esc(x.anime)}</b></div>
-    <div class="te-ligne te-titre"><small>🎵 La musique</small><b>${esc(x.t)}</b></div>
-    <div class="te-ligne te-infos"><i class="ty ${x.type}">${etiquette(x)}</i><span>🎤 ${esc(x.a)}</span><span>📅 ${esc(x.an)}</span></div></div>`;
+    <div class="te-carte ${x.type}"><img src="${affiche(x)}" alt="">
+      <div class="te-bas">
+        <div class="te-ligne te-anime"><b>${esc(x.anime)}</b></div>
+        <div class="te-ligne te-titre"><i class="ty ${x.type}">${etiquette(x)}</i><b>${esc(x.t)}</b></div>
+        <div class="te-ligne te-infos"><span>🎤 ${esc(x.a)}</span><span>📅 ${esc(x.an)}</span></div></div></div></div>`;
   dlg.append(scene);
   const montre2=c=>{scene?.querySelector(c)?.classList.add('la')};
-  /* tout le texte tombe en deux secondes, et la musique part juste après */
-  [[0,'.te-anime'],[700,'.te-titre'],[1300,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
+  /* la carte d'abord, puis les textes par-dessus ; à deux secondes la musique part et l'écran s'efface */
+  [[300,'.te-anime'],[600,'.te-titre'],[900,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
   son('monte',0,2);
-  dans(2000,()=>{mystere=-1;joue(x.id,()=>{joueeSalon=-1;marque()},lien);joueeSalon=k;affiche_salon()});
-  dans(3600,()=>scene?.classList.add('fin'));
-  dans(4000,annuleTension);
+  dans(2000,()=>{mystere=-1;joue(x.id,()=>{joueeSalon=-1;marque()},lien);joueeSalon=k;affiche_salon();scene?.classList.add('fin')});
+  dans(2400,annuleTension);
   return true}
 /* ===== Profil : photo, bannière, informations et paramètres ===== */
 S.profil=Object.assign({nom:'Joueur',avatar:'🦊',photo:'',banniere:'',bio:'',anime:''},S.profil);
