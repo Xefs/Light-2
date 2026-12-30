@@ -7706,7 +7706,10 @@ function montre(nom,h,plein){ecran=nom;dlg.dataset.e=nom;if(!gardeSon)coupe();
   dlg.innerHTML=(plein?'':haut)+nav+`<div class="tn-page tn-${nom}">${h}<p class="tn-msg" aria-live="polite"></p></div>`;dlg.scrollTop=0}
 const message=t=>{const m=$('.tn-msg');if(m)m.textContent=t};
 const img=(x,c='')=>x.i?`<img class="${c}" src="${esc(x.i)}" alt="" loading="lazy">`:`<span class="sans ${c}">${esc(x.n)}</span>`;
-const media=x=>x.y?`<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${x.y}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="${esc(x.n)}"></iframe></div>`:x.i?`<div class="vis"><img src="${esc(x.i)}" alt=""></div>`:`<div class="vis texte"><b>${esc(x.n)}</b></div>`;
+/* ouvert depuis un fichier, on passe par le site en ligne : sinon YouTube refuse (erreur 153) */
+const SITE='https://xefs.github.io/Light-2/',enLigne=location.protocol.startsWith('http');
+const youtube=v=>enLigne?'https://www.youtube-nocookie.com/embed/'+v:SITE+'yt.html?v='+v;
+const media=x=>x.y?`<div class="video"><iframe src="${youtube(x.y)}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; fullscreen" allowfullscreen title="${esc(x.n)}"></iframe></div>`:x.i?`<div class="vis"><img src="${esc(x.i)}" alt=""></div>`:`<div class="vis texte"><b>${esc(x.n)}</b></div>`;
 const ecoute=x=>x.a?`<button class="ecoute" data-a="son" data-v="${x.a}">▶ Écouter</button>`:'';
 const carte=(x,attr,c='')=>`<div class="duel ${c}">${media(x)}<b class="nom">${esc(x.n)}</b><small>${esc(x.s||'')}</small>${ecoute(x)}<button class="choisir" ${attr}>Choisir</button></div>`;
 const chips=(nom,liste,val)=>`<div class="puces">${liste.map(([v,t])=>`<button data-a="${nom}" data-v="${esc(v)}" class="${String(v)===String(val)?'on':''}">${t}</button>`).join('')}</div>`;
@@ -7813,7 +7816,7 @@ async function image(titre,lignes){const W=900,c=document.createElement('canvas'
       if(!ok||!Array.isArray(x)){g.fillStyle='#fff';g.font='bold 24px sans-serif';g.fillText(e.n.slice(0,Array.isArray(x)?14:44),px,y+60);px+=Math.min(g.measureText(e.n.slice(0,14)).width+16,200)}}y+=120}
   try{const a=document.createElement('a');a.download='tournament.png';a.href=c.toDataURL('image/png');a.click();message('Image téléchargée.')}catch(e){message('Une image vient d\'un site qui interdit la copie : fais plutôt une capture d\'écran.')}}
 async function copie(t,ok){try{await navigator.clipboard.writeText(t);message(ok)}catch(e){prompt('Copie ce texte :',t)}}
-const lien=p=>location.origin+location.pathname+'?'+new URLSearchParams(p);
+const lien=p=>(enLigne?location.origin+location.pathname:SITE)+'?'+new URLSearchParams(p);
 const partageable=id=>!id.startsWith('q-');
 
 /* --- tier list --- */
