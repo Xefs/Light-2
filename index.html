@@ -5575,14 +5575,16 @@ function finFondu(){clearInterval(fondu);fondu=0;eteint(autre);audio.volume=plei
 function stop(){jeton++;charge=false;clearTimeout(minuteur);finFondu();eteint(audio)}
 /* laisse jouer le morceau en cours pendant que le suivant se charge */
 function libere(){jeton++;charge=true;clearTimeout(minuteur);audio.onended=audio.ontimeupdate=null}
-function lanceExtrait(url){const passe=!!audio.getAttribute('src')&&!audio.paused&&!audio.ended;charge=false;
+function lanceExtrait(url,monte){const passe=!!audio.getAttribute('src')&&!audio.paused&&!audio.ended;charge=false;
   clearInterval(fondu);fondu=0;eteint(autre);if(passe)[audio,autre]=[autre,audio];audio.src=url;regle();
-  if(!passe)return audio.play();
+  if(!passe){if(!monte)return audio.play();
+    /* démarrage en douceur : le son monte en une seconde */
+    audio.volume=0;return audio.play().then(()=>{const t0=Date.now();fondu=setInterval(()=>{const x=Math.min(1,(Date.now()-t0)/FONDU);audio.volume=plein()*x;if(x>=1)finFondu()},40)})}
   const depart=autre.volume;audio.volume=0;
   return audio.play().then(()=>{const t0=Date.now();fondu=setInterval(()=>{const x=Math.min(1,(Date.now()-t0)/FONDU);
     audio.volume=plein()*x;autre.volume=Math.min(depart,plein())*(1-x);if(x>=1)finFondu()},40)},e=>{finFondu();throw e})}
-async function joue(id,apres,pret,duree){libere();const k=jeton,D=duree||S.duree;message('');
-  try{const url=await(pret||extrait(id));if(k!==jeton)return;const lecture=lanceExtrait(url);
+async function joue(id,apres,pret,duree,monte){libere();const k=jeton,D=duree||S.duree;message('');
+  try{const url=await(pret||extrait(id));if(k!==jeton)return;const lecture=lanceExtrait(url,monte);
     const fin=()=>{if(k!==jeton)return;audio.pause();pause=true;maj_lecture();apres&&apres()};
     audio.onended=fin;audio.ontimeupdate=()=>{const b=$('.cs.ici .temps');if(b)b.style.width=Math.min(100,audio.currentTime/D*100)+'%';
       const c=$('.solo .chrono');if(c){const reste=Math.max(0,D-audio.currentTime);c.firstElementChild.style.width=reste/D*100+'%';c.lastElementChild.textContent='⏳ '+Math.ceil(reste)+' s'}if(audio.currentTime>=D){audio.ontimeupdate=null;fin()}};
@@ -6155,9 +6157,9 @@ function son(type,quand,duree){if(!bruits||!ctx)return;const t=ctx.currentTime+q
   else{env(.6,.006,1.6);souffle('highpass',5000,2500,1.6);note('sine',130,32,1.1)}}
 function tension(k){annuleTension();const s=salon.salon,x=PARID.get(+s.cartes[k]);if(!x)return false;
   const qui=salon.choix.filter(c=>c.carte===k);if(!qui.length)return false;
-  stop();joueeSalon=-1;mystere=k;branche();
+  clearTimeout(enchaine2);joueeSalon=-1;mystere=k;branche();
   if(ctx){bruits=ctx.createGain();bruits.gain.value=S.vol;bruits.connect(ctx.destination)}
-  /* l'extrait est chargé pendant le suspense pour partir pile à l'explosion */
+  /* l'extrait est chargé tout de suite : la musique part avec l'animation */
   const lien=extrait(x.id);lien.then(u=>{const a=nouvelAudio();a.preload='auto';a.src=u},()=>{});
   const J=Object.fromEntries(salon.joueurs.map(j=>[j.id,j]));
   scene=document.createElement('div');scene.id='tension';scene.setAttribute('aria-live','assertive');
@@ -6173,8 +6175,9 @@ function tension(k){annuleTension();const s=salon.salon,x=PARID.get(+s.cartes[k]
   const montre2=c=>{scene?.querySelector(c)?.classList.add('la')};
   /* la carte d'abord, puis les textes par-dessus ; à deux secondes la musique part et l'écran s'efface */
   [[300,'.te-anime'],[600,'.te-titre'],[900,'.te-infos']].forEach(([ms,c])=>{son('coup',ms/1000);dans(ms,()=>montre2(c))});
-  son('monte',0,2);
-  dans(2000,()=>{mystere=-1;joue(x.id,()=>finEcoute(k),lien,E.d);joueeSalon=k;affiche_salon();scene?.classList.add('fin')});
+  
+  joue(x.id,()=>finEcoute(k),lien,E.d,true);joueeSalon=k;
+  dans(2000,()=>{mystere=-1;affiche_salon();scene?.classList.add('fin')});
   dans(2400,annuleTension);
   return true}
 /* ===== Profil : photo, bannière, informations et paramètres ===== */
