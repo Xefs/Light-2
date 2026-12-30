@@ -7579,6 +7579,61 @@ function charge(){if(QUIZ)return;const brut=lis('data-persos',[]);PORTRAITS=lis(
   QUIZ=[];
   const ajoute=(id,titre,cat,type,items,tags)=>{if(items.length>=8)QUIZ.push({id,titre,cat,type,items,tags:tags||[],auteur:'Light',n:items.length,v:items.slice(0,3).map(x=>x.i)})};
   const pop=[...PERSOS].sort((a,b)=>a.rang-b.rang),parNom=l=>{const vus=new Set(),r=[];for(const n of l){const v=net(n),x=pop.find(p=>!vus.has(p.k)&&(net(p.n)===v||(' '+net(p.n)+' '+net(p.surnom)+' ').includes(' '+v+' ')));if(x){vus.add(x.k);r.push(x)}}return r};
+  /* le quiz des retournements : nos portraits (ou l'affiche de l'animé) sous chaque moment */
+  const TW=`Eren contrôle les Titans|L'Attaque des Titans|Eren
+Aizen est le méchant|Bleach|Aizen
+Le plan de Lelouch pour la paix|Code Geass|Lelouch
+Le vrai plan d'Itachi|Naruto|Itachi
+Luffy est Joy Boy (Gear 5)|One Piece|Luffy
+La mort d'Ai|Oshi no Ko|Ai Hoshino
+La vérité sur les démons|The Promised Neverland|Emma
+Le monde au-delà de l'île du Paradis|L'Attaque des Titans|Armin
+Eren déclenche le Grand Terrassement|L'Attaque des Titans|Eren
+Le vrai Zangetsu|Bleach|Zangetsu
+Les pouvoirs Quincy d'Ichigo|Bleach|Ichigo
+Ichigo devient Vizard|Bleach|Ichigo
+Dabi est Toya|My Hero Academia|Dabi
+Le plan d'Eren|L'Attaque des Titans|Eren
+La révélation de Reiner et Bertholdt|L'Attaque des Titans|Reiner
+Les Titans dans les murs|L'Attaque des Titans|Mikasa
+Le père d'Ichigo est un Shinigami|Bleach|Isshin
+L'histoire de la mère d'Ichigo|Bleach|Masaki
+Kaguya|Naruto|Kaguya Otsutsuki
+Tobi est Obito|Naruto|Obito
+Kabuto est un espion|Naruto|Kabuto
+Les parents de Naruto|Naruto|Minato
+Uryu rejoint Yhwach|Bleach|Uryu
+La mort de Rengoku|Demon Slayer|Rengoku
+La mort de Jiraiya|Naruto|Jiraiya
+Pain est l'élève de Jiraiya|Naruto|Pain
+La résurrection des Hokage|Naruto|Hiruzen
+La résurrection de Madara|Naruto|Madara
+La résurrection de l'Akatsuki|Naruto|Nagato
+Nezuko supporte le soleil|Demon Slayer|Nezuko
+Choso et Itadori sont frères|Jujutsu Kaisen|Choso
+La mort de Nobara|Jujutsu Kaisen|Nobara
+La mort de Nanami|Jujutsu Kaisen|Nanami
+La révélation de Kenjaku|Jujutsu Kaisen|Kenjaku
+Kenjaku absorbe Mahito|Jujutsu Kaisen|Mahito
+Gojo est scellé|Jujutsu Kaisen|Gojo
+Todo sauve Yuji|Jujutsu Kaisen|Todo
+Hisoka, membre de la Brigade fantôme|Hunter x Hunter|Hisoka
+La mort de Kaito|Hunter x Hunter|Kaito
+Meruem devient attachant|Hunter x Hunter|Meruem
+Gon adulte|Hunter x Hunter|Gon
+Netero utilise la Rose du pauvre|Hunter x Hunter|Netero
+La famille de Sanji|One Piece|Sanji
+La mort d'Ace|One Piece|Ace
+Les cinq Doyens|One Piece|Saturn
+La mort de Barbe Blanche et les deux fruits de Barbe Noire|One Piece|Barbe Blanche
+Ace est le fils de Gol D. Roger|One Piece|Roger
+Luffy est le fils de Dragon|One Piece|Dragon
+La révélation d'Annie|L'Attaque des Titans|Annie
+Thorfinn n'a pas d'ennemis|Vinland Saga|Thorfinn
+Eren dit qu'il est un idiot|L'Attaque des Titans|Eren`.split('\n').map(l=>{const [n,a,p]=l.split('|'),v=net(p),serie=net(a),x=pop.find(c=>net(c.s).includes(serie.slice(0,8))&&(' '+net(c.n)+' '+net(c.surnom)+' ').includes(' '+v+' '))||pop.find(c=>net(c.n)===v);
+    const y={k:'t:'+n,n,s:a,i:x?.i||ANIMES.find(z=>net(z.n)===serie)?.i||'',pop:.5};PAR.set(y.k,y);return y});
+  ajoute('plot-twist','Meilleur plot twist d\'animé','Animés','image',TW,['Animés','Plot twist','Spoilers']);
+  QUIZ[QUIZ.length-1].desc='Attention aux spoilers ! Quel retournement de situation est le meilleur ?';
   ajoute('persos-top','Les persos les plus populaires','Personnages','image',pop.slice(0,256),['Persos','Populaires']);
   ajoute('heros','Héros préférés','Personnages','image',parNom(HEROS),['Persos','Héros']);
   ajoute('heroines','Héroïnes préférées','Personnages','image',parNom(HEROINES),['Persos','Héroïnes']);
