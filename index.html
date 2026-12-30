@@ -6794,7 +6794,14 @@ function bloque(sec,texte,gel){if(!J||J.fini)return;clearInterval(libre);J.bloqu
   const tic=()=>{if(!J||J.k!==k||J.fini)return debride();const r=Math.ceil((J.bloque-Date.now())/1000);
     if(r>0){verrou(true);message(texte+' : '+r+' s')}else{debride();if(!(J.o.essais&&J.essais>=J.o.essais)){verrou(false);champRep()?.focus()}message(J.mode==='buzzer'?'Tu peux rebuzzer !':'À toi !')}};
   tic();libre=setInterval(tic,200)}
-function revele(){if(!J||J.fini)return;J.fini=true;clearInterval(horloge);debride();clearTimeout(coupure);if(J.coupe){J.coupe=false;audio.play().catch(()=>{})}const s=J.s,k=J.k;
+/* après un buzz : la barre des 9 secondes pour répondre */
+let compteur=0;
+function finChrono(){clearInterval(compteur);$('.bz-temps')?.remove()}
+function chrono(moi){finChrono();const m=$('.jeu .msg');if(!m)return;const d=document.createElement('div');d.className='bz-temps'+(moi?' moi':'');d.setAttribute('role','timer');d.innerHTML='<u><s></s></u><b>9 s</b>';m.after(d);
+  const fin=Date.now()+9000,barre=d.querySelector('s'),n=d.querySelector('b');
+  const tic=()=>{if(!d.isConnected)return clearInterval(compteur);const r=Math.max(0,fin-Date.now());barre.style.width=r/90+'%';n.textContent=Math.ceil(r/1000)+' s';d.classList.toggle('presse',r<=3000);if(!r)clearInterval(compteur)};
+  tic();compteur=setInterval(tic,50)}
+function revele(){if(!J||J.fini)return;finChrono();J.fini=true;clearInterval(horloge);debride();clearTimeout(coupure);if(J.coupe){J.coupe=false;audio.play().catch(()=>{})}const s=J.s,k=J.k;
   J.histo.push({s,trouve:{...J.trouve},gain:J.gain});if(J.trouve[principal(s)])J.serie++;else J.serie=0;
   const p=$('.pochette');if(p){p.innerHTML=`<img src="${affiche(s)}" alt="">`;p.classList.add('vue')}
   for(const [c,v] of [['anime',s.anime],['titre',s.t],['artiste',s.a]]){const e=$(`[data-t="${c}"]`);if(e){e.querySelector('b').textContent=v;if(!J.trouve[c])e.classList.add('rate')}}
@@ -6914,8 +6921,8 @@ function recoit(e,p){
   else if(e==='score'){J.scores[p.pid]=p;rang();if(salon.hote&&!J.fini){const tous=Object.keys(salon.joueurs).every(id=>J.scores[id]?.k===J.k&&J.scores[id].anime);if(p.k===J.k&&(J.mode==='buzzer'?p.anime:tous))hoteRevele()}}
   else if(e==='buzz'){if(salon.hote&&!J.fini&&!J.main&&!(J.exclus||[]).includes(p.pid)){J.main=p.pid;envoie('main',{pid:p.pid,k:J.k});clearTimeout(salon.delai);const k=J.k;salon.delai=setTimeout(()=>{if(J&&J.k===k&&J.main===p.pid)envoie('rate',{pid:p.pid,k})},9000)}}
   else if(e==='main'&&p.k===J.k&&!J.fini){J.main=p.pid;audio.pause();sonne();b_allume(true);$('.jeu')?.classList.toggle('amoi',p.pid===salon.moi);const moi=p.pid===salon.moi,f=$('form.rep'),b=$('.buzz');if(b)b.disabled=true;if(f){f.hidden=!moi;if(moi)$('input[name=r]').focus()}
-    message(moi?'À toi : tu as 9 secondes !':'🔔 '+(salon.joueurs[p.pid]?.nom||'Quelqu\'un')+' a buzzé…')}
-  else if(e==='rate'&&p.k===J.k&&!J.fini){clearTimeout(salon.delai);J.main=null;b_allume(false);$('.jeu')?.classList.remove('amoi');const attend=J.o.cool;if(!attend){(J.exclus=J.exclus||[]).push(p.pid);if(p.pid===salon.moi)J.exclu=true}if(!J.coupe)audio.play().catch(()=>{});
+    message(moi?'À toi, réponds vite !':'🔔 '+(salon.joueurs[p.pid]?.nom||'Quelqu\'un')+' a buzzé…');chrono(moi)}
+  else if(e==='rate'&&p.k===J.k&&!J.fini){clearTimeout(salon.delai);finChrono();J.main=null;b_allume(false);$('.jeu')?.classList.remove('amoi');const attend=J.o.cool;if(!attend){(J.exclus=J.exclus||[]).push(p.pid);if(p.pid===salon.moi)J.exclu=true}if(!J.coupe)audio.play().catch(()=>{});
     const f=$('form.rep'),b=$('.buzz');if(f)f.hidden=true;if(b)b.disabled=J.exclu;$('.sugg').innerHTML='';message(J.exclu?'Raté, tu attends la manche suivante.':'Raté ! À vous de buzzer.');if(attend&&p.pid===salon.moi&&!(J.o.essais&&J.essais>=J.o.essais))bloque(attend,'⏳ Cooldown');
     if(salon.hote&&(J.exclus||[]).length>=Object.keys(salon.joueurs).length)hoteRevele()}
   else if(e==='gel'&&p.k===J.k&&!J.fini){const qui=salon.joueurs[p.par],cible=salon.joueurs[p.pid],o=J.o;J.gels=J.gels||{};
@@ -7362,6 +7369,9 @@ html[data-amb] #bt button.buzz::after{bottom:30px;top:auto;width:170px;height:66
 #bt .jeu .rang>div{flex-wrap:wrap}#bt .rang button.gel{flex:1 0 100%;margin-top:2px;padding:.3em .8em;font-size:13px;border-radius:20px;border-color:#7fe3ff;background:#123a4acc}
 #bt .jeu.avec-buzzer .j-centre{gap:8px}#bt .jeu.avec-buzzer .j-disque{--t:clamp(130px,23vh,260px)}#bt .jeu.avec-buzzer .j-disque .sec b{font-size:34px}#bt .jeu.avec-buzzer .trouves>div{padding:8px 14px;gap:4px 8px}#bt .jeu.avec-buzzer .msg{margin:0}
 html[data-amb] #bt .jeu.amoi button.buzz{display:none!important}
+#bt .bz-temps{display:flex;align-items:center;gap:12px;width:min(460px,100%)}#bt .bz-temps u{flex:1;height:14px;border-radius:14px;overflow:hidden;background:#ffffff1f;text-decoration:none}
+#bt .bz-temps s{display:block;height:100%;border-radius:14px;background:linear-gradient(90deg,#c9f04d,#ffc83d);text-decoration:none}#bt .bz-temps b{min-width:2.6em;text-align:right;font:400 22px "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}
+#bt .bz-temps.presse s{background:#ff3b55}#bt .bz-temps.presse b{color:#ff5c72}#bt .bz-temps:not(.moi){opacity:.7}
 #bt .jeu.gele .j-centre{position:relative;border-radius:24px;box-shadow:0 0 0 3px #9fe8ff,inset 0 0 70px #7fd8ff88;background:#9fe8ff14}
 #bt .pochette{position:relative}#bt .pochette img.flou{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;filter:blur(27px);clip-path:circle(50%);opacity:.75}#bt .pochette .sec{position:relative;z-index:1;text-shadow:0 2px 12px #000}
 #bt .j-manche h2 em{font-style:normal;color:#ffc83d}
