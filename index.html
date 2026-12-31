@@ -257,6 +257,34 @@ html:not(#_a):not(#_b) body .f2img>.lgc{width:100%;height:auto;max-height:100%;a
 html body .f2t>.lgc{margin-bottom:4px}
 html body .f2t .lgc :is(.lgc-cap,.lgc-num,.lgc-jp){display:none}
 </style>
+<style id="lg-salles">
+/* en-tête des salles : même panneau que « Ma collection » */
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-tete{display:grid;grid-template-columns:auto 1fr auto auto;align-items:center;gap:14px 18px;padding:24px 28px;margin:0 0 12px;border-radius:20px;border:1px solid #ffffff1c;background:linear-gradient(120deg,#1b2a52 0%,#141a30 55%,#12111a 100%);box-shadow:inset 0 2px 0 #3b8bff,0 18px 40px #0007}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-tete h1{margin:0;font:400 clamp(30px,4vw,46px)/1 "Dela Gothic One","Arial Black",sans-serif;text-transform:uppercase;color:#edeae4;text-shadow:none}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-ligne{margin:0;justify-self:start;padding:6px 12px;border-radius:99px;border:1px solid #ffffff1f;background:#ffffff0a;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#aeb9d6}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-code{display:flex;align-items:center;gap:10px;margin:0;padding:5px 5px 5px 16px;border-radius:12px;border:1px solid #ffffff24;background:#0e0d16;box-shadow:none}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-code span{font:800 11px/1 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#8d97b5}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-code input{width:110px;min-height:36px;border:0;background:none;box-shadow:none;color:#fff;font:400 18px/1 "Dela Gothic One",sans-serif;letter-spacing:.3em;text-transform:uppercase}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-code button{width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:9px;background:#ffffff17;color:#fff;box-shadow:none}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-ouvrir{min-height:48px;margin:0;padding:0 22px;border:0;border-radius:12px;background:#3b8bff;color:#08101f;box-shadow:0 8px 22px #3b8bff55;font:800 14px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes button{display:flex;align-items:center;gap:14px;padding:14px 16px;min-height:0;border-radius:14px;border:1px solid #ffffff1a;border-left:3px solid #3b8bff;background:linear-gradient(120deg,#1a2140,#13121c);color:#edeae4;box-shadow:none;text-align:left}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes button:hover{background:linear-gradient(120deg,#233056,#171624);transform:translateY(-2px)}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes i{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:11px;background:#3b8bff26;color:#cfe0ff;font:400 17px/1 "Dela Gothic One",sans-serif;font-style:normal}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes b{display:block;font:400 15px/1.2 "Dela Gothic One",sans-serif;text-transform:uppercase;color:#fff}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes small{display:block;margin-top:3px;font:700 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#8d97b5;opacity:1}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-filtres{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin:0 0 14px;padding:10px 12px;border-radius:14px;border:1px solid #ffffff14;background:#13121cd9}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-filtres .puces{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-filtres .puces button{min-height:36px;padding:0 16px;border-radius:10px;border:1px solid #ffffff24;background:#ffffff08;color:#edeae4;box-shadow:none;font:800 12px/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-filtres .puces button.on{background:#3b8bff;border-color:#3b8bff;color:#08101f}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-filtres input{min-height:36px;margin:0;border-radius:10px;border:1px solid #ffffff24;background:#0e0d16;color:#fff;box-shadow:none}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-grille .pl,html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-grille .pl.une{grid-column:auto;grid-row:auto;min-height:300px}
+@media(max-width:820px){
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-tete{grid-template-columns:1fr;padding:18px}
+html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-modes,html:not(#_a):not(#_b):not(#_c):not(#_d):not(#_e) body #bt .ac-grille{grid-template-columns:1fr}
+}
+</style>
 <script type="application/json" id="data-persos">[
 ["Lelouch Lamperouge", "Code Geass", "Science-fiction et mecha", 1, ""],
 ["Monkey D. Luffy", "One Piece", "Action et aventure", 2, ""],
@@ -6868,7 +6896,7 @@ function juge(texte,s){const r=net(texte),o={};if(!r)return o;
   if([s.a,s.a.split(' ').reverse().join(' ')].concat(s.a.split(/,|&| feat\.? /i)).some(x=>proche(r,net(x))))o.artiste=true;return o}
 
 /* --- les playlists, fabriquées à partir de nos musiques --- */
-const CATS={'':['Toutes','#e9e6f5'],type:['Officielles','#b06bff'],genre:['Genres','#ff5c8a'],epoque:['Époques','#ffd23f'],anime:['Animés cultes','#3dd5ff'],fav:['Mes favorites','#3ddc84'],moi:['Mes créations','#ff9a3d']};
+const vue=p=>p.cat==='moi'||p.id==='t:tout'||p.id==='t:opedost'; const CATS={'':['Toutes','#e9e6f5'],fav:['Mes favorites','#3ddc84'],moi:['Mes créations','#ff9a3d']};
 let PLS=null,BASE=null;
 const MINI=4;
 const avecPerso=()=>PLS=BASE.concat((R.perso||[]).filter(x=>x.s.length>=MINI).map(x=>({id:x.id,cat:'moi',etiq:'Ma création',titre:x.nom,sons:x.s,img:x.s.slice(0,4).map(affiche),an:9999})));
@@ -6887,7 +6915,7 @@ function playlists(){charge();if(BASE)return avecPerso();PLS=[];
   const par={};for(const s of TOUS)(par[s.anime]=par[s.anime]||[]).push(s);
   Object.keys(par).sort((a,b)=>par[b].length-par[a].length).slice(0,24).forEach(k=>ajoute('a:'+k,'anime','Animé',k,par[k]));
   BASE=PLS;return avecPerso()}
-const choisies=()=>{const l=playlists().filter(p=>R.sel.includes(p.id));return l.length?l:[playlists()[0]]};
+const choisies=()=>{const l=playlists().filter(p=>vue(p)&&R.sel.includes(p.id));return l.length?l:[playlists()[0]]};
 const noms=()=>choisies().map(p=>p.titre);
 
 /* --- son --- */
@@ -6928,7 +6956,7 @@ function accueil(){arrete();cherchePl='';playlists();const d=R.defi[jour()];
     <button data-a="quetes" style="--a:#7c4dff;--b:#c23ae0"><i>🎄</i><div><b>Quêtes d'hiver</b><small>${faites()} / ${QUETES.length}</small></div></button></div>
    <div class="ac-filtres"><div class="puces">${Object.entries(CATS).map(([k,[n]])=>`<button data-acat="${k}" class="${k===cat?'on':''}">${n}</button>`).join('')}</div><input type="search" name="aq" placeholder="Rechercher une playlist…" aria-label="Rechercher une playlist"></div>
    <div class="ac-grille"></div>`);vitrine();ligne();majXp()}
-function vitrine(){const z=$('.ac-grille');if(!z)return;const q=net(cherchePl),l=PLS.filter(p=>(!cat||(cat==='fav'?R.fav.includes(p.id):p.cat===cat))&&(!q||net(p.titre+p.etiq).includes(q)));
+function vitrine(){const z=$('.ac-grille');if(!z)return;const q=net(cherchePl),l=PLS.filter(p=>vue(p)&&(!cat||(cat==='fav'?R.fav.includes(p.id):p.cat===cat))&&(!q||net(p.titre+p.etiq).includes(q)));
   z.innerHTML=l.map((p,i)=>`<article class="pl ${!i&&!cat&&!q?'une':''}" data-voir="${esc(p.id)}" tabindex="0"><div class="mosaique">${p.img.map(x=>`<img src="${x}" alt="" loading="lazy">`).join('')}</div><em>${esc(p.etiq)}</em>
     <button class="coeur" data-coeur="${esc(p.id)}" aria-label="Favorite">${R.fav.includes(p.id)?'❤️':'🤍'}</button>
     <div class="infos"><b>${esc(p.titre)}</b><small>${p.sons.length} morceaux</small><button class="jouer" data-jouer="${esc(p.id)}">▶ Jouer</button></div></article>`).join('')||`<p>${cat==='fav'?'Touche le cœur d\'une playlist pour la garder ici.':cat==='moi'?'Crée une playlist dans l\'onglet Studio.':'Aucune playlist trouvée.'}</p>`}
@@ -6966,11 +6994,11 @@ function choisir(p){pour=p;F={cat:'',q:'',tri:'pop'};playlists();
   montre('choix',`<h1>${salon?'Playlists':p==='salle'?'Ouvrir une salle':'Solo'}</h1>
   <div class="onglets-pl"><button data-mix="0" class="${R.mix?'':'on'}">📚 Bibliothèque</button><button data-mix="1" class="${R.mix?'on':''}">🔀 Mélange</button></div>
   <div class="selection"></div>
-  <div class="cats">${Object.entries(CATS).map(([k,[n,c]])=>`<button data-cat="${k}" class="${k?'':'on'}" style="--c:${c}"><b>${n}</b><small>${k==='fav'?R.fav.length:PLS.filter(x=>!k||x.cat===k).length}</small></button>`).join('')}</div>
+  <div class="cats">${Object.entries(CATS).map(([k,[n,c]])=>`<button data-cat="${k}" class="${k?'':'on'}" style="--c:${c}"><b>${n}</b><small>${k==='fav'?R.fav.length:PLS.filter(x=>vue(x)&&(!k||x.cat===k)).length}</small></button>`).join('')}</div>
   <div class="filtres"><input type="search" name="q" placeholder="Rechercher une playlist…" aria-label="Rechercher une playlist">
   <div class="puces">${[['pop','Populaires'],['joue','Les plus jouées'],['recent','Récentes']].map(([k,n])=>`<button data-tri="${k}" class="${k==='pop'?'on':''}">${n}</button>`).join('')}</div></div>
   <div class="grille-pl"></div><p class="msg"></p><div class="barre-sel"></div>`);grille();selection()}
-function grille(){const q=net(F.q);let l=PLS.filter(p=>(!F.cat||(F.cat==='fav'?R.fav.includes(p.id):p.cat===F.cat))&&(!q||net(p.titre+p.etiq).includes(q)));
+function grille(){const q=net(F.q);let l=PLS.filter(p=>vue(p)&&(!F.cat||(F.cat==='fav'?R.fav.includes(p.id):p.cat===F.cat))&&(!q||net(p.titre+p.etiq).includes(q)));
   if(F.tri==='joue')l=l.slice().sort((a,b)=>(R.jouees[b.id]||0)-(R.jouees[a.id]||0));if(F.tri==='recent')l=l.slice().sort((a,b)=>b.an-a.an);
   $('.grille-pl').innerHTML=l.length?l.map(p=>`<div class="pl ${R.sel.includes(p.id)?'on':''}" data-pl="${esc(p.id)}" role="button" tabindex="0">
     <div class="mosaique">${p.img.map(i=>`<img src="${i}" alt="" loading="lazy">`).join('')}</div><em>${esc(p.etiq)}</em>
