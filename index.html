@@ -391,6 +391,9 @@ html body .mini{padding:0;border:0;background:none;box-shadow:none}
 html body .mini>span:not(.lgx){display:none}
 html body .f2img{display:flex;align-items:center;justify-content:center;overflow:hidden}
 html body .f2t>.lgx{margin-bottom:4px}
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .lgx em.lgx-note{position:absolute!important;left:50%!important;top:7px!important;right:auto!important;bottom:auto!important;transform:translateX(-50%)!important;z-index:30!important;display:block!important;margin:0!important;width:auto!important;min-width:0!important;padding:3px 7px 4px!important;border-radius:99px!important;border:1.5px solid #4d9bff!important;background:rgba(8,14,32,.9)!important;box-shadow:0 0 10px rgba(47,124,255,.75)!important;color:#fff!important;font:800 15px/1 "Bahnschrift","Segoe UI",sans-serif!important;font-style:normal!important;letter-spacing:.3px!important;white-space:nowrap!important;text-shadow:none!important;pointer-events:none}
+html:not(#_a):not(#_b):not(#_c):not(#_d) body .lgx em.lgx-note small{display:inline!important;position:static!important;width:auto!important;min-width:0!important;padding:0!important;margin:0 0 0 1px!important;border:0!important;background:none!important;box-shadow:none!important;letter-spacing:0!important;font:700 9px/1 "Segoe UI",sans-serif!important;color:#8fb8ff!important}
+html:not(#_a):not(#_b):not(#_c):not(#_d) body #sheet .f2img .lgx em.lgx-note{display:none!important}
 </style>
 <style id="lg-salles">
 /* en-tête des salles : même panneau que « Ma collection » */
@@ -5052,6 +5055,7 @@ function carteLG(p){let f=LGF.f[p.id];
  const [k,brut]=f,[r,style,bouton]=LGF.meta[k],u=IM[p.id];
  let h=u?brut.replace(/(<img[^>]*?\ssrc=")[^"]*"/,(a,b)=>b+u+(LGC[p.id]?.[1]===u?`" data-lg="${p.id}"`:'"')):brut.includes('__IMG__')?brut.replace(/<img[^>]*>/,`<span class="lgx-av" style="background:${hue(p.a)}">${avatar(p)}</span>`):brut;
  if(EXTRA[p.id]?.fav)h+='<em class="lgx-fv">★</em>';
+ const fn=fiche(p.id);if(fn)h+=`<em class="lgx-note" title="Note sur 20">${noteTxt(fn.note)}<small>/20</small></em>`;
  return `<span class="lgx v-${k}"><span class="card-tile" data-group-rarity="${r}" style="${style}"><span class="card-face"><span class="${bouton}">${h}</span></span></span></span>`}
 /* la carte garde les proportions de la collection, à l'échelle de sa place */
 function ajusteLG(){for(const e of document.querySelectorAll('.lgx')){const par=e.parentElement,cs=getComputedStyle(par);let w=par.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),z;
