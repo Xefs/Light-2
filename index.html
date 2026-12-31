@@ -5889,9 +5889,14 @@ dlg.addEventListener('close',arrete);
 /* --- compte, profil, amis --- */
 async function multi(){arrete();stop();ecran='m-compte';signature='';
   montre(`${barre('👥 Entre amis','accueil')}<div class="multi"><p class="msg">Connexion…</p></div>`);
-  try{const c=await client(),{data}=await c.auth.getSession();if(ecran!=='m-compte')return;
+  try{const c=await client();let {data}=await c.auth.getSession();
+    /* intégré dans Legend : pas de compte à créer, on entre en invité sous son pseudo (si le serveur l'autorise) */
+    if(!data.session&&window.parent!==window){const r=await c.auth.signInAnonymously({options:{data:{pseudo:S.profil.nom}}});if(!r.error)data=r.data}
+    if(ecran!=='m-compte')return;
     if(!data.session){profilMoi=null;return formulaire()}
-    profilMoi=await appel('profil');reprendProfil(profilMoi);await hall()}catch(e){dire(e)}}
+    const invite=!!data.session.user?.is_anonymous;
+    if(invite){const {nom,photo}=S.profil;try{await appel('profil',{p_pseudo:nom})}catch{}if(photo)try{await appel('profil_maj',{p:{photo}})}catch{}}
+    profilMoi=await appel('profil');profilMoi.invite=invite;reprendProfil(profilMoi);await hall()}catch(e){dire(e)}}
 function formulaire(){ecran='m-compte';
   montre(`${barre('👥 Entre amis','accueil')}<div class="multi etroit"><h1>Joue avec tes amis</h1><p class="sous">Un compte suffit : crée un salon, partage son code, et que le meilleur goût gagne.</p>
   <div class="tris"><button data-m="mode-co" class="${inscription?'':'on'}">Se connecter</button><button data-m="mode-in" class="${inscription?'on':''}">Créer un compte</button></div>
@@ -5905,7 +5910,7 @@ async function envoie(f){const d=new FormData(f);message('Un instant…');
     if(!r.data.session){inscription=false;formulaire();return message('📧 Compte créé. Clique sur le lien reçu par e-mail (la page qui s\'ouvre peut afficher une erreur, c\'est normal), puis connecte-toi.')}
     multi()}catch(e){dire(e)}}
 async function hall(){ecran='m-compte';const p=profilMoi;
-  montre(`${barre('👥 Entre amis','accueil','<button data-m="deco">Se déconnecter</button>')}<div class="multi"><div class="colonnes">
+  montre(`${barre('👥 Entre amis','accueil',p.invite?'':'<button data-m="deco">Se déconnecter</button>')}<div class="multi"><div class="colonnes">
   <section class="bloc"><h2>🎮 Jouer</h2><button class="or grand" data-m="creer">➕ Créer un salon</button>
     <form class="lig" data-form="rejoindre"><input type="text" name="code" maxlength="5" placeholder="Code du salon" required aria-label="Code du salon"><button type="submit">Rejoindre</button></form>
     ${S.salon?`<button data-m="revenir">↩️ Revenir au salon ${esc(S.salon)}</button>`:''}</section>
