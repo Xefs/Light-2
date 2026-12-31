@@ -5634,7 +5634,7 @@ function bouge(t){image=requestAnimationFrame(bouge);t=t||performance.now();cons
   const halo=dlg.querySelector('.halo');
   if(halo)[...halo.children].forEach((b,k)=>{const a=phase*(k%2?-1:1)+k*2.1;b.style.transform=`translate(${50+Math.cos(a)*30}vw,${50+Math.sin(a*1.3)*28}vh) scale(${.8+niveau*.45})`;b.style.opacity=.22+niveau*.35});
   if(!toile.isConnected||toile.hidden)return;const w=toile.clientWidth,h=130;if(toile.width!==w){toile.width=w;toile.height=h}
-  const g=toile.getContext('2d'),deg=g.createLinearGradient(0,0,w,0);teinte.forEach((c,k)=>deg.addColorStop(k/(teinte.length-1),c));
+  const g=toile.getContext('2d'),deg=g.createLinearGradient(0,0,w,0);['#1b4fd1','#3d8bff','#4bd8ff'].forEach((c,k)=>deg.addColorStop(k/2,c));
   g.clearRect(0,0,w,h);g.fillStyle=deg;const temps=t/1000,tour=Math.PI*2/Math.max(w,700);
   /* deux vagues qui avancent de gauche à droite à vitesse fixe : seule leur hauteur suit la musique */
   for(const [alpha,ondes,vitesse,decal,taille] of [[.55,2,1.1,2,1],[1,3,1.6,0,.75]]){g.globalAlpha=alpha;g.beginPath();g.moveTo(0,h);
@@ -5924,9 +5924,10 @@ function ouvreSalon(code){arrete();stop();ecran='m-salon';signature='';vuPiste=-
     .on('broadcast',{event:'trait'},m=>recoit(m.payload)).on('broadcast',{event:'annule'},m=>{traits=traits.filter(t=>t.i!==m.payload.i);redessine()})
     .on('broadcast',{event:'efface'},m=>{traits=m.payload.par?traits.filter(t=>t.par!==m.payload.par):[];redessine()})
     .on('broadcast',{event:'ecoute'},m=>{if(!salon||jeSuisHote())return;const d=E.d;E=netE(m.payload);affiche_salon();if(d!==E.d&&joueeSalon>=0)ecouteCarte(joueeSalon)})
-    .on('broadcast',{event:'demande'},()=>{if(jeSuisHote())envoi('ecoute',E);if(jeSuisHote()&&traits.length)envoi('tout',{traits:traits.slice(-150)})})
+    .on('broadcast',{event:'top'},m=>topRecu(m.payload))
+    .on('broadcast',{event:'demande'},()=>{topEnvoie();if(jeSuisHote())envoi('ecoute',E);if(jeSuisHote()&&traits.length)envoi('tout',{traits:traits.slice(-150)})})
     .on('broadcast',{event:'tout'},m=>{for(const t of m.payload.traits||[])if(!traits.some(x=>x.i===t.i))recoit(t)})
-    .subscribe(etatCanal=>{if(etatCanal==='SUBSCRIBED')envoi('demande',{})});
+    .subscribe(etatCanal=>{if(etatCanal==='SUBSCRIBED'){envoi('demande',{});topEnvoie()}});
   boucle=setInterval(rafraichit,1500);tic=setInterval(chrono,250);rafraichit()}
 async function rafraichit(){if(!multiOuvert())return arrete();if(encours)return;encours=true;const code=S.salon;
   try{const e=await appel('etat',{p_code:code});if(multiOuvert()&&S.salon===code){salon=e;ecart=Date.parse(e.maintenant)-Date.now();affiche_salon()}}
@@ -5995,7 +5996,8 @@ function affiche_salon(){const s=salon.salon,etape=s.phase==='choix'||s.phase===
     pose('.pret','<button data-m="silence">⏹ Couper la musique</button>');pose('.ecoute-reg',s.phase==='fin'?'':panneauEcoute());
     pose('.chef',!hote?(s.phase==='fin'?'':`<span class="sous">L'hôte 👑 mène la danse</span>`):s.phase==='fin'?'<button class="or" data-m="rejouer">🔁 Rejouer avec ce groupe</button>':s.phase==='points'?'<button class="or" data-m="donner">✅ Valider les points</button>':s.phase==='scores'?'<button class="or" data-m="lancer">➡️ Manche suivante</button>':'<button class="or" data-m="suivante">🔄 Retourner la suivante</button>')}
   /* la musique de la carte retournée se joue chez tout le monde */
-  if(s.piste_n!==vuPiste){vuPiste=s.piste_n;if(s.piste>=0&&etape==='table')ecouteCarte(s.piste)}}
+  if(s.piste_n!==vuPiste){vuPiste=s.piste_n;if(s.piste>=0&&etape==='table')ecouteCarte(s.piste)}
+  topRendu()}
 /* « Ana a gagné +1 » ou « Ana, Bob et Zoé ont gagné +1 » */
 const cleManche=()=>salon.salon.code+':'+salon.salon.manche+':'+salon.salon.piste_n;
 function aGagne(noms,pts){return `${noms.length>1?noms.slice(0,-1).join(', ')+' et '+noms.at(-1)+' ont':noms[0]+' a'} gagné +${pts}`}
@@ -6018,6 +6020,67 @@ function dessine_cartes(choix){const s=salon.salon,b=$('.mcartes'),rev=s.phase!=
         (rev?'':`<button class="coeur ${mien?.coeur?'on':''}" data-coeur="${k}" title="Ton coup de cœur" aria-label="Coup de cœur">❤️</button>`);
     if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}
     el.classList.toggle('pris',!!mien);el.classList.toggle('autre',!!autre);el.classList.toggle('vue',vue);el.classList.toggle('ici',joueeSalon===k)})}
+/* ===== Top 4 de la manche, puis classement de la partie =====
+   Quand les 10 cartes sont retournées, chacun clique ses 4 préférées (dans l'ordre). Les tops passent par le canal du salon
+   et restent aussi sur l'appareil de leur auteur. Au classement : 1er = 4 pts, 2e = 3, 3e = 2, 4e = 1, et +2 si la carte
+   avait été choisie à l'aveugle. */
+const topStyle=document.createElement('style');
+topStyle.textContent=`#pep .mc{position:relative}
+#pep .top-b{position:absolute;left:6px;top:44px;z-index:6;min-width:34px;height:34px;padding:0 9px;border-radius:99px;border:2px solid #fff8;background:#000c;color:#fff;font:800 13px/1 system-ui,sans-serif;cursor:pointer}
+#pep .top-b.on{background:var(--j);border-color:#fff;color:#0b0a10}
+#pep .top-b:disabled{opacity:.35;cursor:default}
+#pep .top-autres{position:absolute;right:6px;top:6px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
+#pep .top-autres em{font:800 11px/1 system-ui,sans-serif;font-style:normal;padding:4px 7px;border-radius:99px;background:var(--j);color:#0b0a10}
+#pep .top-zone{margin:14px 0 0;padding:14px;border-radius:18px;border:2px solid #3d8bff66;background:#0e1424cc;color:#fff;text-align:left}
+#pep .top-zone h3{margin:0 0 4px;font-size:17px}
+#pep .top-zone p{margin:0 0 10px;font-size:13px;color:#b9c6e4}
+#pep .top-joueurs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+#pep .top-j{border-radius:14px;border:2px solid var(--j);padding:10px;background:#0009;min-width:0}
+#pep .top-j>b{display:block;margin-bottom:6px;color:var(--j)}
+#pep .top-l{display:flex;align-items:center;gap:8px;padding:4px 0;min-width:0}
+#pep .top-l i{flex:none;width:24px;font-style:normal;font-weight:800;text-align:center}
+#pep .top-l img{flex:none;width:34px;height:46px;object-fit:cover;border-radius:6px}
+#pep .top-l div{flex:1;min-width:0;display:grid}
+#pep .top-l span,#pep .top-l small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pep .top-l small{color:#9fb0d4;font-size:11px}
+#pep .top-l strong{flex:none;font-size:13px;color:#8fc0ff}`;
+document.head.append(topStyle);
+let tops={},topsCode='';
+function topCharge(){if(topsCode===S.salon)return;topsCode=S.salon;tops={};const g=S.tops;if(g&&g.code===S.salon&&g.moi)tops[g.id]=g.moi}
+function topGarde(){S.tops={code:topsCode,id:salon.moi,moi:tops[salon.moi]||{}};sauve()}
+function topEnvoie(){if(!salon)return;topCharge();if(tops[salon.moi])envoi('top',{par:salon.moi,manches:tops[salon.moi]})}
+/* ce qui arrive des autres est vérifié avant d'être affiché */
+function topRecu(m){if(!salon||!m||m.par===salon.moi||!salon.joueurs.some(j=>j.id===m.par))return;topCharge();const net={};
+  for(const [n,l] of Object.entries(m.manches||{}).slice(0,20))if(Array.isArray(l))net[+n]=l.slice(0,4).filter(x=>x&&PARID.get(+x.id)).map(x=>({id:+x.id,choisi:!!x.choisi}));
+  tops[m.par]=net;topRendu()}
+const toutRevele=()=>{const s=salon.salon;return s.phase!=='lobby'&&s.phase!=='choix'&&s.cartes.length>0&&s.reveles.length>=s.cartes.length};
+function topChoisit(k){const s=salon.salon;if(!toutRevele())return;topCharge();const id=+s.cartes[k],mes=tops[salon.moi]||(tops[salon.moi]={}),l=(mes[s.manche]||[]).slice(),i=l.findIndex(x=>x.id===id);
+  if(i>=0)l.splice(i,1);else if(l.length<4)l.push({id,choisi:salon.choix.some(c=>c.id===salon.moi&&c.carte===k)});else return;
+  mes[s.manche]=l;topGarde();topEnvoie();topRendu()}
+dlg.addEventListener('click',e=>{const b=e.target.closest('[data-top]');if(!b)return;e.preventDefault();e.stopPropagation();topChoisit(+b.dataset.top)},true);
+const topLigne=(rang,x,pts,info)=>{const m=PARID.get(x.id);return `<div class="top-l"><i>${rang}</i><img src="${affiche(m)}" alt=""><div><span>${esc(m.anime)}</span><small>${esc(m.t)}${info?' · '+info:''}</small></div>${pts===null?'':`<strong>${pts} pts</strong>`}</div>`};
+function topRendu(){if(!salon||!multiOuvert())return;topCharge();const s=salon.salon;
+  if(s.phase==='lobby'){if(Object.keys(tops).length){tops={};delete S.tops;sauve()}$('.top-zone')?.remove();return}
+  const pret=toutRevele(),mien=(tops[salon.moi]||{})[s.manche]||[];
+  dlg.querySelectorAll('.mcartes .mc').forEach(el=>{const k=+el.dataset.mc,id=+s.cartes[k];let b=el.querySelector(':scope>.top-b'),a=el.querySelector(':scope>.top-autres');
+    if(!pret){b?.remove();a?.remove();return}
+    const r=mien.findIndex(x=>x.id===id);
+    if(!b){b=document.createElement('button');b.type='button';b.className='top-b';b.dataset.top=k;b.title='Mettre dans mon top 4';el.append(b)}
+    const t=r>=0?'#'+(r+1):'+ Top';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',r>=0);b.disabled=r<0&&mien.length>=4;b.style.setProperty('--j',couleurDe(salon.moi));
+    const h=salon.joueurs.filter(j=>j.id!==salon.moi).map(j=>{const n=((tops[j.id]||{})[s.manche]||[]).findIndex(x=>x.id===id);return n<0?'':`<em style="--j:${couleurDe(j.id)}">${esc(j.pseudo)} #${n+1}</em>`}).join('');
+    if(!a){a=document.createElement('span');a.className='top-autres';el.append(a)}if(a.dataset.h!==h){a.dataset.h=h;a.innerHTML=h}});
+  let z=$('.top-zone');const fin=s.phase==='fin';
+  if(!pret&&!fin){z?.remove();return}
+  if(!z){const msg=$('.zone .msg');if(!msg)return;z=document.createElement('section');z.className='top-zone';msg.before(z)}
+  const bloc=(j,corps)=>`<div class="top-j" style="--j:${couleurDe(j.id)}"><b>${esc(j.pseudo)}</b>${corps}</div>`;
+  let h;
+  if(fin){h='<h3>🏅 Classement de la partie</h3><p>Tops de toutes les manches : 4, 3, 2, 1 points selon la place, +2 pour une musique choisie à l\'aveugle.</p><div class="top-joueurs">'+salon.joueurs.map(j=>{
+      const cumul=new Map();for(const [n,l] of Object.entries(tops[j.id]||{}))l.forEach((x,r)=>{const c=cumul.get(x.id)||{id:x.id,pts:0,choisi:false,manches:[]};c.pts+=4-r+(x.choisi?2:0);c.choisi=c.choisi||x.choisi;c.manches.push(n);cumul.set(x.id,c)});
+      const l=[...cumul.values()].sort((a,b)=>b.pts-a.pts);
+      return bloc(j,l.map((x,r)=>topLigne(['🥇','🥈','🥉'][r]||r+1,x,x.pts,'manche '+x.manches.join(', ')+(x.choisi?' · ✅ choisie':''))).join('')||'<small>Aucun top.</small>')}).join('')+'</div>'}
+  else h=`<h3>⭐ Top 4 de la manche ${s.manche}</h3><p>Clique « + Top » sur tes 4 musiques préférées, dans l'ordre. ${mien.length}/4</p><div class="top-joueurs">`+salon.joueurs.map(j=>{const l=(tops[j.id]||{})[s.manche]||[];
+      return bloc(j,l.map((x,r)=>topLigne('#'+(r+1),x,null,x.choisi?'✅ choisie':'')).join('')||'<small>Pas encore de top.</small>')}).join('')+'</div>';
+  if(z.dataset.h!==h){z.dataset.h=h;z.innerHTML=h}}
 const ECO={d:30,auto:false,boucle:false,ordre:'ordre',reveal:true};
 const netE=x=>{const v=x||{},o={...ECO};if([5,10,15,20,30].includes(+v.d))o.d=+v.d;for(const k of ['auto','boucle','reveal'])if(typeof v[k]==='boolean')o[k]=v[k];if(['ordre','hasard','choisies'].includes(v.ordre))o.ordre=v.ordre;return o};
 let E=netE(),enchaine2=0,dejaRevele='';
