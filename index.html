@@ -5959,7 +5959,7 @@ function squelette(){const s=salon.salon,code=s.code;
     :(s.phase==='choix'?'<div class="chrono"><i></i><span></span></div>':'<div class="banniere"></div>')+'<div class="mcartes"></div>';
   return `${barre('👥 Salon','accueil',extra)}<div class="table"><main class="zone"><div class="pan-an"><small>${titre}</small></div>${zone}<p class="msg"></p>${s.phase==='lobby'?'':'<div class="pupitre" role="group" aria-label="Commandes de la partie"><p class="pu-t">👥 La partie</p><span class="reste"></span><span class="pret"></span><span class="chef"></span><span class="ecoute-reg"></span>'+reglage()+'</div>'}</main>
   <aside class="cote"><div class="volets"><button data-volet="scores">🏆 Scores</button><button data-volet="manches">📜 Manches</button><button data-volet="regles">❓ Règles</button></div><div class="volet v-scores"></div><div class="volet v-manches"></div>
-  <div class="volet v-regles"><div class="regle r1"><i>🙈</i><div><b>À l'aveugle</b><p>Les 10 musiques sont choisies sans les écouter.</p></div></div><div class="regle r2"><i>👍</i><div><b>Choisis</b><p>Une carte prise n'est plus libre pour les autres. Puis « Je suis prêt ».</p></div></div><div class="regle r3"><i>🔄</i><div><b>Révélation</b><p>L'hôte 👑 retourne les cartes une par une.</p></div></div><div class="regle r4"><i>🎯</i><div><b>Les points</b><p>L'hôte donne jusqu'à 1 point par choix, dans le classement.</p></div></div><div class="regle r5"><i>❤️</i><div><b>Coup de cœur</b><p>Il montre à l'hôte ta musique préférée.</p></div></div><div class="touches"><span><kbd>1-0</kbd> choisir</span><span><kbd>Entrée</kbd> prêt</span><span><kbd>Espace</kbd> suivante (hôte)</span><span><kbd>D</kbd> dessiner</span></div></div>
+  <div class="volet v-regles"><div class="regle r1"><i>🙈</i><div><b>À l'aveugle</b><p>Les 10 musiques sont choisies sans les écouter.</p></div></div><div class="regle r2"><i>👍</i><div><b>Choisis</b><p>Une carte prise n'est plus libre pour les autres. Puis « Je suis prêt ».</p></div></div><div class="regle r3"><i>🔄</i><div><b>Révélation</b><p>L'hôte 👑 retourne les cartes une par une.</p></div></div><div class="regle r4"><i>🎯</i><div><b>Les points</b><p>L'hôte donne jusqu'à 1 point par choix, dans le classement.</p></div></div><div class="touches"><span><kbd>1-0</kbd> choisir</span><span><kbd>Entrée</kbd> prêt</span><span><kbd>Espace</kbd> suivante (hôte)</span><span><kbd>D</kbd> dessiner</span></div></div>
   <div class="outils" hidden></div></aside></div>`}
 /* c'est l'hôte qui donne les points, à la fin de la manche */
 function points(){const g={};salon.joueurs.forEach(j=>g[j.id]={gain:j.gain,total:j.score});return g}
@@ -6024,8 +6024,7 @@ function dessine_cartes(choix){const s=salon.salon,b=$('.mcartes'),rev=s.phase!=
     const h=autre?`<button class="face dos" style="--j:${couleurDe(autre.id)}" ${rev&&jeSuisHote()?`data-retourne="${k}" title="Retourner"`:'disabled'}><span>${num}</span><u>🔒 ${esc(J[autre.id]?.pseudo||'?')}</u></button>`
       :vue?`<button class="face" data-ecoute="${k}" aria-label="Réécouter">${x?`<img src="${affiche(x)}" alt="${esc(x.anime)}">`:''}</button><i class="ty coin ${x?.type}">${x?etiquette(x):''}</i><div class="infos"><b title="${esc(x?.anime||'')}">${esc(x?x.anime:'?')}</b><span>${esc(x?.t||'')}</span><small>${esc(x?.a||'')}${x?' · '+x.an:''}</small>
         ${ch.length?`<div class="qui">${ch.map(c=>`<em style="--j:${couleurDe(c.id)}" title="${esc(J[c.id]?.pseudo||'?')}">${portrait(J[c.id]?.avatar,photos.get(c.id))} ${esc(J[c.id]?.pseudo||'?')}${c.coeur?' ❤️':''}</em>`).join('')}</div>`:''}</div>`
-      :`<button class="face dos" ${rev?`data-retourne="${k}"`:`data-choix="${k}"`}><span>${num}</span><u>${rev?(mien?(mien.coeur?'❤️ Ton coup de cœur':'✅ Ton choix'):jeSuisHote()?'Retourner':'?'):mien?'✅ Choisie':'Choisir'}</u></button>`+
-        (rev?'':`<button class="coeur ${mien?.coeur?'on':''}" data-coeur="${k}" title="Ton coup de cœur" aria-label="Coup de cœur">❤️</button>`);
+      :`<button class="face dos" ${rev?`data-retourne="${k}"`:`data-choix="${k}"`}><span>${num}</span><u>${rev?(mien?(mien.coeur?'❤️ Ton coup de cœur':'✅ Ton choix'):jeSuisHote()?'Retourner':'?'):mien?'✅ Choisie':'Choisir'}</u></button>`;
     if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}
     el.classList.toggle('pris',!!mien);el.classList.toggle('autre',!!autre);el.classList.toggle('vue',vue);el.classList.toggle('ici',joueeSalon===k)})}
 /* ===== Top 4 de la manche, puis classement de la partie =====
@@ -6034,8 +6033,10 @@ function dessine_cartes(choix){const s=salon.salon,b=$('.mcartes'),rev=s.phase!=
    avait été choisie à l'aveugle. */
 const topStyle=document.createElement('style');
 topStyle.textContent=`#pep .mc{position:relative}
-#pep .top-b{position:absolute;left:6px;top:44px;z-index:6;min-width:34px;height:34px;padding:0 9px;border-radius:99px;border:2px solid #fff8;background:#000c;color:#fff;font:800 13px/1 system-ui,sans-serif;cursor:pointer}
-#pep .top-b.on{background:var(--j);border-color:#fff;color:#0b0a10}
+#pep .top-b{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:6;min-width:84px;height:38px;padding:0 14px;border-radius:99px;border:3px solid #fff!important;background:#ffd23f!important;color:#1a1200!important;font:900 15px/1 system-ui,sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 4px 14px #000c,0 0 0 3px #0009}
+#pep .top-b.on{background:var(--r)!important;color:#14060a!important;font-size:19px;box-shadow:0 4px 14px #000c,0 0 18px var(--r)}
+#pep .mc[data-rang]{outline:5px solid var(--r);outline-offset:1px;border-radius:14px;box-shadow:0 0 26px var(--r)}
+#pep .top-l i{border-radius:8px;padding:5px 0;background:var(--r,transparent);color:#14060a}
 #pep .top-b:disabled{opacity:.35;cursor:default}
 #pep .top-autres{position:absolute;right:6px;top:6px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:3px;pointer-events:none}
 #pep .top-autres em{font:800 11px/1 system-ui,sans-serif;font-style:normal;padding:4px 7px;border-radius:99px;background:var(--j);color:#0b0a10}
@@ -6054,6 +6055,7 @@ topStyle.textContent=`#pep .mc{position:relative}
 #pep .top-l strong{flex:none;font-size:13px;color:#8fc0ff}`;
 document.head.append(topStyle);
 let tops={},topsCode='';
+const RANGS=['#ffd23f','#3ee6ff','#ff7ab8','#8dff6a'];
 function topCharge(){if(topsCode===S.salon)return;topsCode=S.salon;tops={};const g=S.tops;if(g&&g.code===S.salon&&g.moi)tops[g.id]=g.moi}
 function topGarde(){S.tops={code:topsCode,id:salon.moi,moi:tops[salon.moi]||{}};sauve()}
 function topEnvoie(){if(!salon)return;topCharge();if(tops[salon.moi])envoi('top',{par:salon.moi,manches:tops[salon.moi]})}
@@ -6066,15 +6068,16 @@ function topChoisit(k){const s=salon.salon;if(!toutRevele())return;topCharge();c
   if(i>=0)l.splice(i,1);else if(l.length<4)l.push({id,choisi:salon.choix.some(c=>c.id===salon.moi&&c.carte===k)});else return;
   mes[s.manche]=l;topGarde();topEnvoie();topRendu()}
 dlg.addEventListener('click',e=>{const b=e.target.closest('[data-top]');if(!b)return;e.preventDefault();e.stopPropagation();topChoisit(+b.dataset.top)},true);
-const topLigne=(rang,x,pts,info)=>{const m=PARID.get(x.id);return `<div class="top-l"><i>${rang}</i><img src="${affiche(m)}" alt=""><div><span>${esc(m.anime)}</span><small>${esc(m.t)}${info?' · '+info:''}</small></div>${pts===null?'':`<strong>${pts} pts</strong>`}</div>`};
+const topLigne=(rang,x,pts,info)=>{const m=PARID.get(x.id);return `<div class="top-l"><i style="--r:${RANGS[{'#1':0,'#2':1,'#3':2,'#4':3,'🥇':0,'🥈':1,'🥉':2}[rang]]||'#c9d3ee'}">${rang}</i><img src="${affiche(m)}" alt=""><div><span>${esc(m.anime)}</span><small>${esc(m.t)}${info?' · '+info:''}</small></div>${pts===null?'':`<strong>${pts} pts</strong>`}</div>`};
 function topRendu(){if(!salon||!multiOuvert())return;topCharge();const s=salon.salon;
+  bilanRendu();
   if(s.phase==='lobby'){if(Object.keys(tops).length){tops={};delete S.tops;sauve()}$('.top-zone')?.remove();return}
   const pret=toutRevele(),mien=(tops[salon.moi]||{})[s.manche]||[];
   dlg.querySelectorAll('.mcartes .mc').forEach(el=>{const k=+el.dataset.mc,id=+s.cartes[k];let b=el.querySelector(':scope>.top-b'),a=el.querySelector(':scope>.top-autres');
-    if(!pret){b?.remove();a?.remove();return}
+    if(!pret){b?.remove();a?.remove();delete el.dataset.rang;return}
     const r=mien.findIndex(x=>x.id===id);
     if(!b){b=document.createElement('button');b.type='button';b.className='top-b';b.dataset.top=k;b.title='Mettre dans mon top 4';el.append(b)}
-    const t=r>=0?'#'+(r+1):'+ Top';if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',r>=0);b.disabled=r<0&&mien.length>=4;b.style.setProperty('--j',couleurDe(salon.moi));
+    const t=r>=0?['🥇 1er','🥈 2e','🥉 3e','⭐ 4e'][r]:'+ Top';if(r>=0){el.dataset.rang=r+1;el.style.setProperty('--r',RANGS[r])}else delete el.dataset.rang;if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',r>=0);b.disabled=r<0&&mien.length>=4;b.style.setProperty('--j',couleurDe(salon.moi));
     const h=salon.joueurs.filter(j=>j.id!==salon.moi).map(j=>{const n=((tops[j.id]||{})[s.manche]||[]).findIndex(x=>x.id===id);return n<0?'':`<em style="--j:${couleurDe(j.id)}">${esc(j.pseudo)} #${n+1}</em>`}).join('');
     if(!a){a=document.createElement('span');a.className='top-autres';el.append(a)}if(a.dataset.h!==h){a.dataset.h=h;a.innerHTML=h}});
   let z=$('.top-zone');const fin=s.phase==='fin';
@@ -6082,13 +6085,94 @@ function topRendu(){if(!salon||!multiOuvert())return;topCharge();const s=salon.s
   if(!z){const msg=$('.zone .msg');if(!msg)return;z=document.createElement('section');z.className='top-zone';msg.before(z)}
   const bloc=(j,corps)=>`<div class="top-j" style="--j:${couleurDe(j.id)}"><b>${esc(j.pseudo)}</b>${corps}</div>`;
   let h;
-  if(fin){h='<h3>🏅 Classement de la partie</h3><p>Tops de toutes les manches : 4, 3, 2, 1 points selon la place, +2 pour une musique choisie à l\'aveugle.</p><div class="top-joueurs">'+salon.joueurs.map(j=>{
-      const cumul=new Map();for(const [n,l] of Object.entries(tops[j.id]||{}))l.forEach((x,r)=>{const c=cumul.get(x.id)||{id:x.id,pts:0,choisi:false,manches:[]};c.pts+=4-r+(x.choisi?2:0);c.choisi=c.choisi||x.choisi;c.manches.push(n);cumul.set(x.id,c)});
-      const l=[...cumul.values()].sort((a,b)=>b.pts-a.pts);
-      return bloc(j,l.map((x,r)=>topLigne(['🥇','🥈','🥉'][r]||r+1,x,x.pts,'manche '+x.manches.join(', ')+(x.choisi?' · ✅ choisie':''))).join('')||'<small>Aucun top.</small>')}).join('')+'</div>'}
+  if(fin){h='<h3>🏅 Partie terminée</h3><p>Le résumé complet est dans le bilan.</p><button type="button" class="bilan-voir" data-bilan="ouvrir">🏆 Voir le bilan</button>'}
   else h=`<h3>⭐ Top 4 de la manche ${s.manche}</h3><p>Clique « + Top » sur tes 4 musiques préférées, dans l'ordre. ${mien.length}/4</p><div class="top-joueurs">`+salon.joueurs.map(j=>{const l=(tops[j.id]||{})[s.manche]||[];
       return bloc(j,l.map((x,r)=>topLigne('#'+(r+1),x,null,x.choisi?'✅ choisie':'')).join('')||'<small>Pas encore de top.</small>')}).join('')+'</div>';
   if(z.dataset.h!==h){z.dataset.h=h;z.innerHTML=h}}
+/* ===== Bilan de fin de partie : s'ouvre tout seul par-dessus le salon ===== */
+const bilanStyle=document.createElement('style');
+bilanStyle.textContent=`#pep .bilan{position:fixed;inset:0;z-index:60;overflow:auto;overscroll-behavior:contain;padding:26px 16px 40px;color:#fff;text-align:left;font-family:'Zen Kaku Gothic New',system-ui,sans-serif;background:radial-gradient(900px 520px at 50% -8%,#2a5fd899,transparent 70%),radial-gradient(700px 500px at 100% 100%,#1b3f9a66,transparent 70%),#070a14;animation:bilan-in .35s ease}
+@keyframes bilan-in{from{opacity:0;transform:translateY(18px)}}
+#pep .bilan>div{max-width:1100px;margin:0 auto;display:grid;gap:26px}
+#pep .bilan header{text-align:center;display:grid;gap:8px;justify-items:center}
+#pep .bilan header small{letter-spacing:.34em;font-weight:700;color:#8fc0ff}
+#pep .bilan h1{margin:0;font:400 clamp(26px,5vw,48px)/1.15 'Dela Gothic One',sans-serif;background:linear-gradient(100deg,#fff,#8fc0ff 45%,#3d8bff);-webkit-background-clip:text;background-clip:text;color:transparent}
+#pep .bilan h2{margin:0 0 12px;font:400 18px/1.3 'Dela Gothic One',sans-serif;color:#fff}
+#pep .bilan .bj{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+#pep .bilan .carte{border-radius:22px;border:2px solid #3d8bff55;background:linear-gradient(160deg,#152348ee,#0c1124f2);padding:16px;min-width:0;box-shadow:0 14px 34px #0008}
+#pep .bilan .joueur{border-color:var(--j)}
+#pep .bilan .joueur.roi{box-shadow:0 0 30px #3d8bff99,0 14px 34px #0008}
+#pep .bilan .tete{display:flex;align-items:center;gap:12px}
+#pep .bilan .tete .ph{width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;display:grid;place-items:center;font-size:28px;background:#0007;border:3px solid var(--j)}
+#pep .bilan .tete b{flex:1;min-width:0;font-size:19px;color:var(--j);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pep .bilan .tete strong{font:400 32px/1 'Dela Gothic One',sans-serif}
+#pep .bilan .tete strong small{font:700 12px/1 system-ui;color:#9fb8ea;margin-left:3px}
+#pep .bilan .puces{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#pep .bilan .puces span{padding:5px 10px;border-radius:99px;background:#3d8bff2b;border:1px solid #3d8bff66;font-size:12.5px;font-weight:700}
+#pep .bilan .lig{display:flex;align-items:center;gap:10px;width:100%;min-height:0;margin:0;padding:6px 4px;border:0!important;border-radius:12px;background:none!important;box-shadow:none!important;color:#fff!important;text-align:left;font:inherit;cursor:pointer}
+#pep .bilan .lig:hover{background:#3d8bff26!important}
+#pep .bilan .lig i{flex:none;width:28px;text-align:center;font-style:normal;font-weight:800}
+#pep .bilan .lig img{flex:none;width:38px;height:52px;object-fit:cover;border-radius:8px}
+#pep .bilan .lig div{flex:1;min-width:0;display:grid;line-height:1.3}
+#pep .bilan .lig span,#pep .bilan .lig small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pep .bilan .lig small{color:#9fb8ea;font-size:11.5px}
+#pep .bilan .lig strong{flex:none;font-size:13px;color:#8fc0ff}
+#pep .bilan .pod{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:10px}
+#pep .bilan .pod button{position:relative;display:block;padding:0;margin:0;min-width:0;border-radius:18px;overflow:hidden;border:3px solid var(--r)!important;background:#000!important;aspect-ratio:3/4;cursor:pointer;box-shadow:0 0 24px color-mix(in srgb,var(--r) 45%,transparent)}
+#pep .bilan .pod button.p1{order:2;transform:translateY(-10px)}
+#pep .bilan .pod button.p2{order:1}
+#pep .bilan .pod button.p3{order:3}
+#pep .bilan .pod img{width:100%;height:100%;object-fit:cover}
+#pep .bilan .pod div{position:absolute;left:0;right:0;bottom:0;padding:26px 8px 8px;background:linear-gradient(transparent,#000e 45%);text-align:center;display:grid;color:#fff;font-size:13px}
+#pep .bilan .pod em{position:absolute;left:8px;top:8px;font-style:normal;font-size:26px}
+#pep .bilan .points{display:inline-flex;gap:4px;justify-content:center}
+#pep .bilan .points u{width:10px;height:10px;border-radius:50%;background:var(--j);display:inline-block;text-decoration:none}
+#pep .bilan .manche{display:grid;gap:8px;margin-bottom:12px}
+#pep .bilan .manche>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-radius:14px;border-left:5px solid var(--j);background:#0006}
+#pep .bilan .manche>div>b{color:var(--j);min-width:90px}
+#pep .bilan .manche img{width:34px;height:46px;object-fit:cover;border-radius:6px}
+#pep .bilan .manche strong{margin-left:auto;color:#8fc0ff}
+#pep .bilan .actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+#pep .bilan .actions button,#pep .bilan-voir{padding:14px 24px;border-radius:99px;border:2px solid #3d8bff!important;background:#111a35!important;color:#fff!important;font:400 14px/1 'Dela Gothic One',sans-serif;cursor:pointer}
+#pep .bilan .actions button.plein,#pep .bilan-voir{background:linear-gradient(120deg,#4bd8ff,#3d8bff 50%,#1f5fe0)!important;border-color:transparent!important}
+@media (max-width:600px){#pep .bilan .pod{gap:6px}#pep .bilan .pod div{font-size:11px}}`;
+document.head.append(bilanStyle);
+let bilanFerme='',bilanManches=null,bilanCle='',bilanTente=0;
+/* les manches de la partie viennent de l'historique enregistré par le serveur */
+function bilanCharge(cle){const s=salon.salon;if(bilanCle===cle&&(bilanManches||Date.now()-bilanTente<4000))return;
+  if(bilanCle!==cle)bilanManches=null;bilanCle=cle;bilanTente=Date.now();
+  appel('historique_parties').then(l=>{const p=(l||[]).find(x=>(x.liste||[]).some(m=>m.manche===s.manche&&String(m.cartes)===String(s.cartes)));
+    if(p&&bilanCle===cle){bilanManches=p.liste;bilanRendu()}}).catch(()=>{})}
+function bilanRendu(){if(!salon||!multiOuvert())return;const s=salon.salon;let z=$('.bilan');
+  if(s.phase!=='fin'){z?.remove();if(s.phase==='lobby'){bilanManches=null;bilanCle='';bilanFerme=''}return}
+  const cle=s.code+':'+s.piste_n;bilanCharge(cle);
+  if(bilanFerme===cle){z?.remove();return}
+  const J=salon.joueurs.slice().sort((a,b)=>b.score-a.score),max=J.length?J[0].score:0,rois=J.filter(j=>max>0&&j.score===max),manches=bilanManches||[],med=['🥇','🥈','🥉'];
+  const cumul=liste=>{const m=new Map();for(const j of liste)for(const [n,l] of Object.entries(tops[j.id]||{}))l.forEach((x,r)=>{const c=m.get(x.id)||{id:x.id,pts:0,qui:new Set(),choisi:false,manches:new Set()};c.pts+=4-r+(x.choisi?2:0);c.qui.add(j.id);c.manches.add(n);c.choisi=c.choisi||x.choisi;m.set(x.id,c)});
+    return [...m.values()].sort((a,b)=>b.pts-a.pts||b.qui.size-a.qui.size)};
+  const info=x=>PARID.get(+x.id);
+  const points=x=>`<span class="points">${[...x.qui].map(i=>`<u style="--j:${couleurDe(i)}" title="${esc(salon.joueurs.find(j=>j.id===i)?.pseudo||'?')}"></u>`).join('')}</span>`;
+  const ligne=(x,rang,detail,fin)=>{const m=info(x);return m?`<button type="button" class="lig" data-bilan="ecoute" data-id="${x.id}" title="Réécouter"><i>${rang}</i><img src="${affiche(m)}" alt=""><div><span>${esc(m.anime)}</span><small>${esc(m.t)}${detail?' · '+detail:''}</small></div>${fin}</button>`:''};
+  const joueur=(j,k)=>{const rg=1+J.filter(o=>o.score>j.score).length,choix=manches.flatMap(m=>m.joueurs.find(x=>x.id===j.id)?.choix||[]),gagnees=manches.filter(m=>{const g=Math.max(...m.joueurs.map(x=>x.gain));return g>0&&m.joueurs.find(x=>x.id===j.id)?.gain===g}).length,l=cumul([j]);
+    return `<section class="carte joueur ${max&&j.score===max?'roi':''}" style="--j:${couleurDe(j.id)}"><div class="tete">${portrait(j.avatar,photos.get(j.id))}<b>${max&&med[rg-1]?med[rg-1]+' ':''}${esc(j.pseudo)}</b><strong>${j.score}<small>pts</small></strong></div>
+      <div class="puces">${manches.length?`<span>🎯 ${choix.length} choix à l'aveugle</span><span>⭐ ${gagnees} manche${gagnees>1?'s':''} gagnée${gagnees>1?'s':''}</span>`:''}<span>🎵 ${l.length} en top</span></div>
+      ${l.slice(0,5).map((x,r)=>ligne(x,med[r]||r+1,x.choisi?'✅ choisie à l\'aveugle':'',`<strong>${x.pts}</strong>`)).join('')||'<small>Aucune musique dans son top.</small>'}</section>`};
+  const tous=cumul(salon.joueurs),podium=tous.slice(0,3).filter(info),communs=tous.filter(x=>x.qui.size>1);
+  const h=`<div><header><small>PARTIE TERMINÉE · ${s.manche} MANCHE${s.manche>1?'S':''}</small><h1>${rois.length?`🏆 ${rois.map(j=>esc(j.pseudo)).join(' & ')} ${rois.length>1?': égalité !':'remporte la partie !'}`:'Aucun point cette partie'}</h1></header>
+    <div class="bj">${J.map(joueur).join('')}</div>
+    ${podium.length?`<section class="carte"><h2>🎶 Les meilleures musiques de la partie</h2><div class="pod">${podium.map((x,r)=>{const m=info(x);return `<button type="button" class="p${r+1}" style="--r:${RANGS[r]}" data-bilan="ecoute" data-id="${x.id}" title="Réécouter"><img src="${affiche(m)}" alt=""><em>${med[r]}</em><div><b>${esc(m.anime)}</b><span>${esc(m.t)}</span>${points(x)}<small>${x.pts} pts</small></div></button>`}).join('')}</div>
+      ${tous.slice(3,10).map((x,r)=>ligne(x,r+4,'',points(x)+`<strong>${x.pts}</strong>`)).join('')}</section>`:''}
+    ${communs.length?`<section class="carte"><h2>🤝 Vos goûts en commun</h2>${communs.slice(0,8).map(x=>ligne(x,'💙','',points(x))).join('')}</section>`:''}
+    ${manches.length?`<section class="carte"><h2>📜 Manche par manche</h2>${manches.map(m=>`<div class="manche"><b>Manche ${m.manche}</b>${m.joueurs.map(x=>`<div style="--j:${couleurDe(x.id)}"><b>${esc(x.pseudo)}</b>${(x.choix||[]).map(c=>{const t=PARID.get(+m.cartes[c.carte]);return t?`<img src="${affiche(t)}" alt="" title="${esc(t.anime+' · '+t.t)}">`:''}).join('')||'<small>aucun choix</small>'}<strong>+${x.gain}</strong></div>`).join('')}</div>`).join('')}</section>`:''}
+    <div class="actions">${jeSuisHote()?'<button type="button" class="plein" data-bilan="rejouer">🔁 Rejouer avec ce groupe</button>':''}<button type="button" data-bilan="silence">⏹ Couper la musique</button><button type="button" data-bilan="fermer">Fermer le bilan</button></div></div>`;
+  if(!z){z=document.createElement('div');z.className='bilan';dlg.append(z);stop()}
+  if(z.dataset.h!==h){const y=z.scrollTop;z.dataset.h=h;z.innerHTML=h;z.scrollTop=y}}
+dlg.addEventListener('click',e=>{const b=e.target.closest('[data-bilan]');if(!b)return;e.preventDefault();e.stopPropagation();const a=b.dataset.bilan;
+  if(a==='ecoute')return void joue(+b.dataset.id,()=>{},null,E.d);
+  if(a==='silence')return void coupe();
+  if(a==='rejouer'){coupe();return void agit('rejouer',{})}
+  if(a==='fermer'){coupe();bilanFerme=salon.salon.code+':'+salon.salon.piste_n}else bilanFerme='';
+  bilanRendu()},true);
 const ECO={d:30,auto:false,boucle:false,ordre:'ordre',reveal:true};
 const netE=x=>{const v=x||{},o={...ECO};if([5,10,15,20,30].includes(+v.d))o.d=+v.d;for(const k of ['auto','boucle','reveal'])if(typeof v[k]==='boolean')o[k]=v[k];if(['ordre','hasard','choisies'].includes(v.ordre))o.ordre=v.ordre;return o};
 let E=netE(),enchaine2=0,dejaRevele='';
