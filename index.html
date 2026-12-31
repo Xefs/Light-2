@@ -5881,23 +5881,26 @@ function client(){if(sb)return Promise.resolve(sb);
   return new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js';s.onload=()=>ok(faire());s.onerror=()=>{s.remove();ko(new Error('Pas de connexion à Internet.'))};document.head.append(s)})}
 const TRADUIT={'Invalid login credentials':'E-mail ou mot de passe incorrect.','User already registered':'Un compte existe déjà avec cet e-mail.','Email not confirmed':'Clique d\'abord sur le lien reçu par e-mail, puis connecte-toi.','email rate limit exceeded':'Trop d\'e-mails envoyés pour le moment : réessaie dans une heure.','Failed to fetch':'Pas de connexion au serveur.','TypeError: Failed to fetch':'Pas de connexion au serveur.'};
 const dire=e=>message(TRADUIT[e.message]||(/at least 6/.test(e.message)?'Mot de passe : 6 caractères minimum.':e.message));
-async function appel(nom,args){const c=await client(),{data,error}=await c.rpc(nom,args);if(error)throw new Error(error.message);return data}
+/* intégré dans Legend : le jeu entre amis passe par le compte Legend déjà connecté (mêmes amis), sans compte Light */
+const legende=()=>{try{return window.parent!==window&&window.parent.LegendAuth||null}catch{return null}};
+const serveurAmis=()=>legende()?legende().client():client();
+let salonSb=null;
+async function appel(nom,args){const l=legende()&&!/^(bt|tn)_/.test(nom),c=await(l?serveurAmis():client()),{data,error}=await c.rpc(l?'tempo_'+nom:nom,args);if(error)throw new Error(error.message);return data}
 const multiOuvert=()=>dlg.open&&(ecran==='m-salon');
-function arrete(){annuleTension();clearTimeout(enchaine2);clearInterval(boucle);clearInterval(tic);boucle=tic=0;if(canal&&sb){sb.removeChannel(canal);canal=null}}
+function arrete(){annuleTension();clearTimeout(enchaine2);clearInterval(boucle);clearInterval(tic);boucle=tic=0;if(canal&&salonSb){salonSb.removeChannel(canal);canal=null}}
 dlg.addEventListener('close',arrete);
 
 /* --- compte, profil, amis --- */
 async function multi(){arrete();stop();ecran='m-compte';signature='';
   montre(`${barre('👥 Entre amis','accueil')}<div class="multi"><p class="msg">Connexion…</p></div>`);
-  try{const c=await client();let {data}=await c.auth.getSession();
-    /* intégré dans Legend : pas de compte à créer, on entre en invité sous son pseudo (si le serveur l'autorise) */
-    if(!data.session&&window.parent!==window){const r=await c.auth.signInAnonymously({options:{data:{pseudo:S.profil.nom}}});if(!r.error)data=r.data}
-    if(ecran!=='m-compte')return;
+  try{const c=await serveurAmis(),{data}=await c.auth.getSession();if(ecran!=='m-compte')return;
     if(!data.session){profilMoi=null;return formulaire()}
-    const invite=!!data.session.user?.is_anonymous;
-    if(invite){const {nom,photo}=S.profil;try{await appel('profil',{p_pseudo:nom})}catch{}if(photo)try{await appel('profil_maj',{p:{photo}})}catch{}}
-    profilMoi=await appel('profil');profilMoi.invite=invite;reprendProfil(profilMoi);await hall()}catch(e){dire(e)}}
+    salonSb=c;
+    if(legende()){const {photo}=S.profil;if(photo)try{await appel('profil_maj',{p:{photo}})}catch{}}
+    profilMoi=await appel('profil');reprendProfil(profilMoi);await hall()}catch(e){dire(e)}}
 function formulaire(){ecran='m-compte';
+  if(legende()){montre(`${barre('👥 Entre amis','accueil')}<div class="multi etroit"><h1>Joue avec tes amis</h1><p class="sous">Connecte-toi à ton compte Legend, puis reviens ici : tes amis y sont déjà.</p><button class="or grand" data-m="legend-co">Se connecter à Legend</button><button data-a="multi">C'est fait</button><p class="msg"></p></div>`);
+    $('[data-m=legend-co]').onclick=e=>{e.stopPropagation();legende().open()};return}
   montre(`${barre('👥 Entre amis','accueil')}<div class="multi etroit"><h1>Joue avec tes amis</h1><p class="sous">Un compte suffit : crée un salon, partage son code, et que le meilleur goût gagne.</p>
   <div class="tris"><button data-m="mode-co" class="${inscription?'':'on'}">Se connecter</button><button data-m="mode-in" class="${inscription?'on':''}">Créer un compte</button></div>
   <form class="bloc" data-form="compte">${inscription?'<label>Pseudo<input type="text" name="pseudo" minlength="2" maxlength="16" required autocomplete="nickname"></label>':''}
@@ -5910,22 +5913,22 @@ async function envoie(f){const d=new FormData(f);message('Un instant…');
     if(!r.data.session){inscription=false;formulaire();return message('📧 Compte créé. Clique sur le lien reçu par e-mail (la page qui s\'ouvre peut afficher une erreur, c\'est normal), puis connecte-toi.')}
     multi()}catch(e){dire(e)}}
 async function hall(){ecran='m-compte';const p=profilMoi;
-  montre(`${barre('👥 Entre amis','accueil',p.invite?'':'<button data-m="deco">Se déconnecter</button>')}<div class="multi"><div class="colonnes">
+  montre(`${barre('👥 Entre amis','accueil',legende()?'':'<button data-m="deco">Se déconnecter</button>')}<div class="multi"><div class="colonnes">
   <section class="bloc"><h2>🎮 Jouer</h2><button class="or grand" data-m="creer">➕ Créer un salon</button>
     <form class="lig" data-form="rejoindre"><input type="text" name="code" maxlength="5" placeholder="Code du salon" required aria-label="Code du salon"><button type="submit">Rejoindre</button></form>
     ${S.salon?`<button data-m="revenir">↩️ Revenir au salon ${esc(S.salon)}</button>`:''}</section>
-  <section class="bloc"><h2>🤝 Mes amis</h2><form class="lig" data-form="ami"><input type="text" name="pseudo" placeholder="Pseudo d'un ami" required aria-label="Pseudo d'un ami"><button type="submit">Ajouter</button></form><div class="amis">Chargement…</div></section>
+  <section class="bloc"><h2>🤝 Mes amis</h2>${legende()?'':`<form class="lig" data-form="ami"><input type="text" name="pseudo" placeholder="Pseudo d'un ami" required aria-label="Pseudo d'un ami"><button type="submit">Ajouter</button></form>`}<div class="amis">Chargement…</div></section>
   </div><p class="msg"></p></div>`);
   clearInterval(boucle);boucle=setInterval(()=>{if(ecran!=='m-compte'||!dlg.open)return clearInterval(boucle);amis()},6000);await amis()}
 async function amis(){try{const l=await appel('amis_liste');await chargePhotos(l.map(a=>a.id));const b=$('.amis');if(!b)return;
   const h=l.map(a=>`<div class="ami-l"><button class="voir" data-voir="${a.id}" aria-label="Voir le profil de ${esc(a.pseudo)}">${portrait(a.avatar,photos.get(a.id))}</button><div><b>${esc(a.pseudo)}</b><small>${a.etat==='ami'?(a.salon?'🟢 dans un salon':`✨ ${a.points} points`):a.etat==='recu'?'veut être ton ami':'demande envoyée'}</small></div>
-    ${a.etat==='recu'?`<button class="or" data-accepte="${esc(a.pseudo)}">Accepter</button>`:''}${a.salon?`<button class="or" data-rejoint="${esc(a.salon)}">Rejoindre</button>`:''}<button data-retire="${a.id}" title="Retirer" aria-label="Retirer ${esc(a.pseudo)}">✕</button></div>`).join('')||'<small>Ajoute un ami avec son pseudo.</small>';
+    ${a.etat==='recu'&&!legende()?`<button class="or" data-accepte="${esc(a.pseudo)}">Accepter</button>`:''}${a.salon?`<button class="or" data-rejoint="${esc(a.salon)}">Rejoindre</button>`:''}${legende()?'':`<button data-retire="${a.id}" title="Retirer" aria-label="Retirer ${esc(a.pseudo)}">✕</button>`}</div>`).join('')||(legende()?'<small>Tes amis Legend apparaîtront ici. Tu peux aussi partager le code du salon.</small>':'<small>Ajoute un ami avec son pseudo.</small>');
   if(b.innerHTML!==h)b.innerHTML=h}catch(e){dire(e)}}
 
 /* --- le salon : attente, choix, révélation, scores --- */
 function ouvreSalon(code){arrete();stop();ecran='m-salon';signature='';vuPiste=-1;salon=null;S.salon=code;sauve();
   montre(`${barre('👥 Salon '+esc(code),'accueil')}<div class="multi"><p class="msg">Connexion au salon…</p></div>`);
-  E=netE(S.salonEcoute);dejaRevele='';traits=[];chatDe(code);canal=sb.channel('salon:'+code).on('broadcast',{event:'chat'},m=>chatRecu(m.payload)).on('broadcast',{event:'maj'},()=>rafraichit())
+  E=netE(S.salonEcoute);dejaRevele='';traits=[];chatDe(code);canal=salonSb.channel('salon:'+code).on('broadcast',{event:'chat'},m=>chatRecu(m.payload)).on('broadcast',{event:'maj'},()=>rafraichit())
     .on('broadcast',{event:'trait'},m=>recoit(m.payload)).on('broadcast',{event:'annule'},m=>{traits=traits.filter(t=>t.i!==m.payload.i);redessine()})
     .on('broadcast',{event:'efface'},m=>{traits=m.payload.par?traits.filter(t=>t.par!==m.payload.par):[];redessine()})
     .on('broadcast',{event:'ecoute'},m=>{if(!salon||jeSuisHote())return;const d=E.d;E=netE(m.payload);affiche_salon();if(d!==E.d&&joueeSalon>=0)ecouteCarte(joueeSalon)})
@@ -6296,7 +6299,7 @@ async function classement(){arrete();stop();ecran='classement';
   catch(e){if(ecran==='classement'){dessineClassement(null,'Classement indisponible pour le moment.');dire(e)}}}
 async function monProfil(){arrete();stop();ecran='profil';dessineProfil();
   if(!S.lie)return;
-  try{const c=await client(),{data}=await c.auth.getSession();if(!data.session){S.lie=false;sauve()}else reprendProfil(await appel('profil'));if(ecran==='profil')dessineProfil()}catch(e){dire(e)}}
+  try{const c=await serveurAmis(),{data}=await c.auth.getSession();if(!data.session){S.lie=false;sauve()}else reprendProfil(await appel('profil'));if(ecran==='profil')dessineProfil()}catch(e){dire(e)}}
 function dessineProfil(){const p=S.profil,st=S.stats||{parties:0,victoires:0,points:0},haut=dlg.scrollTop;
   const pastilles=(v,t)=>`<div><b>${v}</b><small>${t}</small></div>`;
   const onglets={profil:`<form class="bloc" data-form="fiche"><label>Nom<input type="text" name="nom" value="${esc(p.nom)}" minlength="2" maxlength="20" required></label>
