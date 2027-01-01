@@ -8605,14 +8605,14 @@ function trPropre(p){if(!p||!['lobby','defense','choix','duel','verdict','fin'].
   const cat=Object.hasOwn(TR_CATS,p.opts?.cat)?p.opts.cat:'transfo',n=trPaquet(cat).length,id=v=>String(v||'').slice(0,30),carte=v=>Number.isInteger(v)&&v>=0&&v<n?v:null,ids=v=>[].concat(v||[]).slice(0,12).map(id);
   const obj=(o,f)=>Object.fromEntries(Object.entries(o||{}).slice(0,12).map(([k,v])=>[id(k),f(v)]));
   return{phase:p.phase,k:+p.k||0,manche:+p.manche||0,def:id(p.def),juge:id(p.juge),atk:ids(p.atk),vies:obj(p.vies,v=>Math.max(0,+v||0)),defVies:Math.max(0,+p.defVies||0),joker:obj(p.joker,v=>!!v),
-    defCarte:carte(p.defCarte),mains:obj(p.mains,v=>[].concat(v||[]).slice(0,3).map(carte).filter(x=>x!==null)),ont:ids(p.ont),cur:id(p.cur),carte:carte(p.carte),votes:ids(p.votes),
+    defCarte:carte(p.defCarte),mains:obj(p.mains,v=>[].concat(v||[]).slice(0,3).map(carte).filter(x=>x!==null)),ont:ids(p.ont),cur:id(p.cur),carte:carte(p.carte),cartes:obj(p.cartes,carte),votes:ids(p.votes),
     verdict:p.verdict?{att:!!p.verdict.att,annule:!!p.verdict.annule,tirage:!!p.verdict.tirage}:null,fin:p.fin?{camp:p.fin.camp==='att'?'att':'def',tueur:id(p.fin.tueur)}:null,
     opts:{cat,def:id(p.opts?.def),juge:id(p.opts?.juge),couronne:!!p.opts?.couronne},noms:obj(p.noms,v=>String(v).slice(0,20)),info:String(p.info||'').slice(0,90),reste:Math.max(0,Math.min(TR_TEMPS_SON,+p.reste||0))}}
 function trDiffuse(){const s=tr,h=s?.h;if(!h)return;
   const noms={...(h.noms||{})};for(const[id,j]of Object.entries(s.joueurs))noms[id]=j.nom;h.noms=noms;
   const cur=h.phase==='duel'||h.phase==='verdict'?h.ordre[h.i]:'';
   s.etat={phase:h.phase,k:h.k,manche:h.manche||0,def:h.def||'',juge:h.juge||'',atk:h.atk||[],vies:h.vies||{},defVies:h.defVies||0,joker:h.joker||{},defCarte:h.defCarte??null,
-    mains:h.phase==='defense'||h.phase==='choix'?h.mains:{},ont:Object.keys(h.choix||{}),cur,carte:cur?h.choix[cur]:null,votes:Object.keys(h.votes||{}),verdict:h.verdict||null,fin:h.fin||null,
+    mains:h.phase==='defense'||h.phase==='choix'?h.mains:{},ont:Object.keys(h.choix||{}),cur,carte:cur?h.choix[cur]:null,cartes:cur?Object.fromEntries(h.ordre.map((id,n)=>[id,s.bot||n<=h.i?h.choix[id]??null:null])):{},votes:Object.keys(h.votes||{}),verdict:h.verdict||null,fin:h.fin||null,
     opts:h.opts,noms,info:h.info||'',reste:h.limite?Math.max(0,h.limite-Date.now()):0};
   s.limite=h.limite||0;s.canal.send({type:'broadcast',event:'etat',payload:s.etat});trVue();if(s.bot){clearTimeout(s.tbot);s.tbot=setTimeout(trBot,h.phase==='duel'&&trEstBot(h.juge)?6000:900)}}
 
@@ -8696,7 +8696,8 @@ function trVue(){const s=tr;if(!s||ecran!=='tsalon')return;const e=s.etat,moi=s.
     else if(e.phase==='duel'||e.phase==='verdict'){const v=e.verdict,peut=e.juge?jeJuge:jeDef||jAtk,vote=e.votes.includes(moi);
       const titre=!v?'':v.annule?`🃏 ${nom(e.def)} annule sa défaite avec son joker`:v.att?`⚔️ ${nom(e.cur)} l'emporte : ${nom(e.def)} perd une vie`:`🛡️ ${nom(e.def)} tient bon : ${nom(e.cur)} perd une vie`;
       corps=`${e.phase==='duel'?chrono(`${nom(e.cur)} attaque : à chacun de défendre son choix`):`<p class="verdict">${v.tirage?'Désaccord : le sort a décidé. ':''}${titre}</p>`}
-        <div class="tr-arene">${trBloc(e.defCarte,v&&!v.annule?(v.att?'perd':'gagne'):'','🛡️ '+nom(e.def))}<i class="vs">VS</i>${trBloc(e.carte,v&&!v.annule?(v.att?'gagne':'perd'):'','⚔️ '+nom(e.cur))}</div>`;
+        <div class="tr-table"><div class="tr-haut">${trBloc(e.defCarte,v&&!v.annule?(v.att?'perd':'gagne'):'','🛡️ '+nom(e.def))}</div>
+        <div class="tr-ligne">${Object.entries(e.cartes).map(([i,c])=>{const ici=i===e.cur,lib='⚔️ '+nom(i);return`<div class="tr-place ${ici?'actif':''}">${c===null?trDos(lib):trBloc(c,ici&&v&&!v.annule?(v.att?'gagne':'perd'):'',lib)}</div>`}).join('')}</div></div>`;
       if(e.phase==='duel')corps+=peut&&!(!e.juge&&vote)?`<div class="actions"><button class="tr-bleu" data-a="tr" data-v="juge:0">🛡️ La défense tient</button><button class="tr-rouge" data-a="tr" data-v="juge:1">⚔️ L'attaque l'emporte</button></div>`:`<p class="sous">${vote?'Vote enregistré, on attend l\'autre joueur…':'Le juge écoute…'}</p>`;
       else corps+=`<div class="actions">${jeDef&&v.att&&!v.annule&&!e.joker[moi]?'<button data-a="tr" data-v="annule:0">🃏 Joker : annuler cette défaite</button>':''}${jeJuge||s.hote?'<button class="or" data-a="tr" data-v="suite:0">➡️ Continuer</button>':''}</div>${jeJuge||s.hote?'':'<p class="sous">En attente de la suite…</p>'}`}
     else{const f=e.fin;corps=`<h1>${f.camp==='att'?'Le Trône est tombé !':'Le Trône tient bon !'}</h1><p class="sous">${f.camp==='att'?nom(f.tueur)+' a fait tomber '+nom(e.def):nom(e.def)+' a éliminé tous les attaquants'}</p><div class="tr-main">${trBloc(e.defCarte,f.camp==='def'?'gagne':'perd','🛡️ '+nom(e.def))}</div>
@@ -8842,6 +8843,14 @@ html[data-amb] #tn .pion{width:70px;padding:2px;border-radius:10px;display:flex;
 #tn .tr-carte.deux{flex-direction:row;gap:2px}.tr-carte.deux img{width:50%;min-width:0;flex:1}
 .tr-choix{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 1 270px;min-width:0}.tr-choix>button:first-child{display:block;width:100%;padding:0;border:0;background:none;border-radius:18px;transition:transform .15s}.tr-choix>button:first-child:hover,html[data-amb] #tn .tr-choix>button:first-child:focus-visible{transform:translateY(-6px);outline:3px solid #ffc83d}.tr-choix .tr-carte{width:100%;height:min(48vh,420px)}
 .tr-bloc{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.tr-bloc .tr-carte{width:270px;max-width:100%}
+#tn .tr-table{display:flex;flex-direction:column;align-items:center;gap:12px;margin:8px 0}
+#tn .tr-table .tr-haut .tr-carte{width:auto;height:min(28vh,320px);aspect-ratio:2/3}
+#tn .tr-ligne{display:flex;justify-content:center;align-items:flex-start;gap:10px;width:100%}
+#tn .tr-place{flex:0 1 max(110px,18vh);min-width:0;display:flex;flex-direction:column;opacity:.6;transition:opacity .2s,transform .2s}
+#tn .tr-place.actif{opacity:1;transform:translateY(-6px)}
+#tn .tr-place .tr-bloc .tr-carte,#tn .tr-place>.tr-carte{width:100%;height:auto;aspect-ratio:2/3}
+#tn .tr-place.actif .tr-carte{box-shadow:0 0 0 3px #ffc83d,0 0 26px #ffc83d66}#tn .tr-place.actif .tr-carte.gagne{box-shadow:0 0 0 4px #3ddc84,0 0 30px #3ddc8488}
+#tn .tr-place figcaption{padding:30px 4px 6px}#tn .tr-place .tr-carte b{font-size:11px}#tn .tr-place .tr-carte small,#tn .tr-place .tr-carte em{font-size:10px}#tn .tr-place .tr-carte.dos span{font-size:34px}
 .tr-carte.dos{align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,#2a1b66 0 14px,#33227a 14px 28px)}#tn .tr-carte.dos span{font:400 70px "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}
 #tn .tr-carte.gagne{box-shadow:0 0 0 4px #3ddc84,0 0 40px #3ddc8488}#tn .tr-carte.perd{filter:grayscale(1) brightness(.55)}
 #tn .tr-main{display:flex;justify-content:center;gap:14px;margin:8px 0}#tn .tr-main>button .tr-carte{width:100%;height:min(48vh,420px)}html[data-amb] #tn .tr-main>button{display:block;flex:0 1 270px;min-width:0;padding:0;border:0;background:none;border-radius:18px;transition:transform .15s}html[data-amb] #tn .tr-main>button:hover,html[data-amb] #tn .tr-main>button:focus-visible{transform:translateY(-6px);outline:3px solid #ffc83d}
@@ -8849,7 +8858,8 @@ html[data-amb] #tn .pion{width:70px;padding:2px;border-radius:10px;display:flex;
 @media (max-width:1000px){#tn .tr-duo{flex-direction:column;gap:12px}#tn .tr-duo .tr-garde{order:2}#tn .tr-duo .tr-main{flex:none;width:100%}}
 #tn .tr-arene{display:flex;justify-content:center;align-items:center;gap:20px}
 html[data-amb] #tn button.tr-bleu{background:#2f6bea;min-height:52px;font-size:17px}html[data-amb] #tn button.tr-rouge{background:#e5384f;min-height:52px;font-size:17px}
-@media (max-width:640px){#tn .tr-main{gap:8px}#tn .tr-main>button .tr-carte{height:34vh}#tn .tr-carte{height:34vh}#tn .tr-carte b{font-size:11px}#tn .tr-arene{gap:6px}#tn .tr-arene .tr-carte{width:44%}#tn .tr-duo .tr-garde .tr-carte{width:130px;height:190px}.tr-choix .tr-carte{height:34vh}.tr-arene .tr-bloc{width:44%}.tr-arene .tr-bloc .tr-carte{width:100%}.tr-son{font-size:12px;padding:.4em .7em}}
+@media (max-height:760px){#tn .tr-table figcaption{padding:18px 3px 4px;gap:1px}#tn .tr-table .tr-carte b{font-size:9px}#tn .tr-table .tr-carte small{display:none}#tn .tr-table .tr-carte em{font-size:8px;padding:.1em .5em;white-space:nowrap}}
+@media (max-width:640px){#tn .tr-main{gap:8px}#tn .tr-main>button .tr-carte{height:34vh}#tn .tr-carte{height:34vh}#tn .tr-carte b{font-size:11px}#tn .tr-arene{gap:6px}#tn .tr-arene .tr-carte{width:44%}#tn .tr-duo .tr-garde .tr-carte{width:130px;height:190px}.tr-choix .tr-carte{height:34vh}.tr-arene .tr-bloc{width:44%}.tr-arene .tr-bloc .tr-carte{width:100%}.tr-son{font-size:12px;padding:.4em .7em}#tn .tr-table .tr-haut .tr-carte{height:24vh}#tn .tr-ligne{gap:4px}#tn .tr-place figcaption{padding:20px 2px 4px}#tn .tr-place .tr-carte b{font-size:8px}#tn .tr-place .tr-carte small{display:none}#tn .tr-place .tr-carte em{font-size:8px;padding:.1em .4em}#tn .tr-place .tr-son{font-size:9px;padding:.3em .2em}}
 @media (max-width:760px){#tn .av{grid-template-columns:1fr}#tn header{height:160px}html[data-amb] #tn .ligne{grid-template-columns:1fr}}
 /* Tournament ouvert : la page du dessous ne défile plus et ne transparaît pas */
 html.tn-ouvert{overflow:hidden!important}
