@@ -8476,24 +8476,115 @@ async function commente(t){try{const c=await client(),{data}=await c.auth.getSes
     const {error}=await c.from('tn_com').insert({quiz:Q.id,nom:monNom().slice(0,20),texte:t});if(error)throw error;corps()}catch(e){message('Envoi impossible.')}}
 
 /* --- Le Trône : un défenseur garde la même transformation, les autres essaient de le faire tomber --- */
-const TRANSFOS=lis('data-transfos',[]),TR_VIES=5,TR_VIES_ATT=3,TR_TEMPS=30000;
+const TRANSFOS=lis('data-transfos',[]),TR_VIES=5,TR_VIES_ATT=3,TR_TEMPS=30000,TR_TEMPS_SON=90000;
+/* les catégories : chacune donne un paquet de cartes [nom, sous-titre, couleur, image, 2e image, morceau Deezer] */
+const TR_CATS={transfo:['⚡','Transformations','transformation'],combat:['⚔️','Meilleurs combats','combat'],aura:['🔥','Meilleure aura','personnage'],drip:['🕶️','Meilleur style (drip)','personnage'],musique:['🎵','Meilleures musiques','musique']};
+const TR_AURA=`Gojo|Sukuna|Madara|Itachi|Aizen|Zeno|Goku|Vegeta|Broly|Beerus|Shanks|Mihawk|Edward Newgate|Roger|Kaido|Garp|Zoro|Luffy|Ichigo Kurosaki|Kenpachi|Byakuya|Urahara|Ulquiorra|Levi|Erwin|Mikasa|Saitama|Garou|Tatsumaki|Sung Jin-woo|Kokushibo|Muzan|Rengoku|Toji|Yuta|Geto|Minato|Obito|Pain|Kakashi|Jiraiya|Guy|Hisoka|Meruem|Netero|Chrollo|Killua|All Might|Endeavor|Dio|Jotaro|Escanor|Meliodas|Yami|Julius|Asta|Guts|Griffith|Thorfinn|Thors|Askeladd|Frieren|Himmel|Makima|Reze|Lelouch|Light Yagami|Ainz|Rimuru|Anos|Alucard|Vash|Kenshin|Mob|Reigen|Ayanokoji|Johan|All For One|Shigaraki`;
+const TR_DRIP=`Gojo|Toji|Geto|Nanami|Megumi|Yuji|Choso|Sanji|Doflamingo|Law|Ace|Sabo|Shanks|Robin|Nami|Boa|Urahara|Aizen|Grimmjow|Yoruichi|Byakuya|Ichigo Kurosaki|Itachi|Kakashi|Sasuke|Jiraiya|Killua|Hisoka|Chrollo|Kurapika|Gintoki|Takasugi|Spike|Jet|Faye|Mugen|Jin|Vash|Alucard|Dante|Levi|Giorno|Jolyne|Jotaro|Dio|Joseph|Denji|Aki|Makima|Power|Reze|Yor|Loid|Lelouch|Yusuke|Kurama|Hiei|Sukuna|Yami|Mitsuri|Shinobu Kocho|Giyu|Tengen|Esdeath|Marin|Kaguya|Ai Hoshino|Saber|Rin Tohsaka|Yuno|Okarun|Momo Ayase|Sung Jin-woo|Frieren|Fern`;
+const TR_COMBATS=`Naruto contre Sasuke, la Vallée de la Fin|Naruto|Naruto|Sasuke
+Rock Lee contre Gaara|Naruto|Rock Lee|Gaara
+Madara contre les Cinq Kage|Naruto|Madara|Tsunade
+Itachi contre Sasuke|Naruto|Itachi|Sasuke
+Guy aux Huit Portes contre Madara|Naruto|Guy|Madara
+Naruto contre Pain|Naruto|Naruto|Pain
+Kakashi contre Obito|Naruto|Kakashi|Obito
+Jiraiya contre Pain|Naruto|Jiraiya|Pain
+Gojo contre Sukuna|Jujutsu Kaisen|Gojo|Sukuna
+Gojo contre Toji|Jujutsu Kaisen|Gojo|Toji
+Yuji et Todo contre Hanami|Jujutsu Kaisen|Yuji|Todo
+Sukuna contre Mahoraga|Jujutsu Kaisen|Sukuna|Mahoraga
+Yuta contre Geto|Jujutsu Kaisen|Yuta|Geto
+Maki contre le clan Zenin|Jujutsu Kaisen|Maki|-
+Ichigo contre Ulquiorra|Bleach|Ichigo Kurosaki|Ulquiorra
+Ichigo contre Byakuya|Bleach|Ichigo Kurosaki|Byakuya
+Ichigo contre Grimmjow|Bleach|Ichigo Kurosaki|Grimmjow
+Aizen Hogyoku contre Ichigo|Bleach|Sosuke Aizen|Ichigo Kurosaki
+Kenpachi contre Nnoitra|Bleach|Kenpachi|Nnoitra
+Aizen contre tout le Gotei 13|Bleach|Aizen|Urahara
+Luffy contre Katakuri|One Piece|Luffy|Katakuri
+Luffy contre Lucci|One Piece|Luffy|Lucci
+Luffy contre Kaido en Gear 5|One Piece|Luffy|Kaido
+Zoro contre Mihawk|One Piece|Zoro|Mihawk
+Zoro contre King|One Piece|Zoro|-
+Luffy contre Doflamingo|One Piece|Luffy|Doflamingo
+Ace contre Barbe Noire|One Piece|Ace|Teach
+Goku contre Freezer|Dragon Ball|Goku|Frieza
+Gohan contre Cell|Dragon Ball|Gohan|Cell
+Goku contre Vegeta, le premier combat|Dragon Ball|Goku|Vegeta
+Goku contre Jiren|Dragon Ball|Goku|Jiren
+Vegito contre Majin Buu|Dragon Ball|Vegeta|Majin Buu
+Levi contre le Titan Bestial|L'Attaque des Titans|Levi|Zeke
+Eren contre le Titan Féminin|L'Attaque des Titans|Eren|Annie
+Tanjiro et Nezuko contre Rui|Demon Slayer|Tanjiro|Nezuko
+Rengoku contre Akaza|Demon Slayer|Rengoku|Akaza
+Tengen contre Gyutaro|Demon Slayer|Tengen|Gyutaro
+Muichiro contre Gyokko|Demon Slayer|Muichiro|-
+Gon contre Pitou|Hunter x Hunter|Gon|Neferpitou
+Netero contre Meruem|Hunter x Hunter|Netero|Meruem
+Hisoka contre Chrollo|Hunter x Hunter|Hisoka|Chrollo
+Kurapika contre Uvogin|Hunter x Hunter|Kurapika|Uvogin
+Deku contre Todoroki|My Hero Academia|Deku|Todoroki
+All Might contre All For One|My Hero Academia|All Might|All For One
+Deku contre Muscular|My Hero Academia|Deku|-
+Saitama contre Boros|One Punch Man|Saitama|Boros
+Saitama contre Genos|One Punch Man|Saitama|Genos
+Asta et Yami contre Dante|Black Clover|Asta|Yami
+Escanor contre Estarossa|Seven Deadly Sins|Escanor|-
+Mob contre Toichiro|Mob Psycho 100|Mob|-
+Thorfinn contre Thorkell|Vinland Saga|Thorfinn|Thorkell
+Edward et Alphonse contre Père|Fullmetal Alchemist|Edward|Alphonse
+Roy Mustang contre Envy|Fullmetal Alchemist|Roy Mustang|Envy
+Jotaro contre Dio|JoJo|Jotaro|Dio
+Joseph et Caesar contre Wamuu|JoJo|Joseph|Caesar
+Yusuke contre Toguro|Yu Yu Hakusho|Yusuke|Toguro
+Kenshin contre Shishio|Kenshin le vagabond|Kenshin|Shishio
+Gintoki contre Takasugi|Gintama|Gintoki|Takasugi
+Natsu contre Jellal|Fairy Tail|Natsu|Jellal
+Frieren et Fern contre les clones|Frieren|Frieren|Fern
+Denji contre Katana Man|Chainsaw Man|Denji|-
+Denji contre Reze|Chainsaw Man|Denji|Reze
+Sung Jin-Woo contre Beru|Solo Leveling|Sung Jin-woo|-
+Spike contre Vicious|Cowboy Bebop|Spike|-
+Guts contre les 100 hommes|Berserk|Guts|-
+Okarun et Momo contre Turbo Mémé|Dandadan|Okarun|Momo Ayase`;
+let trPaquets={};
+function trPaquet(cat){if(trPaquets[cat])return trPaquets[cat];charge();let l;
+  const pop=[...PERSOS].sort((a,b)=>a.rang-b.rang),perso=n=>{const v=net(n);return pop.find(p=>net(p.n)===v)||pop.find(p=>(' '+net(p.n)+' '+net(p.surnom)+' ').includes(' '+v+' '))};
+  const groupe=(liste,c)=>{const vus=new Set();return liste.split('|').map(perso).filter(p=>p&&!vus.has(p.k)&&vus.add(p.k)).map(p=>[p.n,p.s,c,p.i])};
+  if(cat==='aura')l=groupe(TR_AURA,'#ff5a4e');
+  else if(cat==='drip')l=groupe(TR_DRIP,'#b07cff');
+  else if(cat==='combat')l=TR_COMBATS.split('\n').map(x=>{const[t,a,n,m]=x.split('|'),p=perso(n),q=perso(m);return p?[t,a,'#ff8c3d',p.i,q?q.i:'']:null}).filter(Boolean);
+  else if(cat==='musique'){const vus=new Set();l=[];for(const[t,lib]of[['op','Opening'],['ed','Ending'],['ost','OST']])for(const an in SONS[t])for(const m of SONS[t][an])if(!vus.has(m[0])&&vus.add(m[0]))l.push([m[1],lib+' · '+m[5]+' · '+m[2],'#3dd6c6',pochette(m[5],m[3]),'',String(m[0])])}
+  else l=TRANSFOS;
+  return trPaquets[cat]=l}
+const trCat=()=>tr?.etat?.opts.cat||tr?.h?.opts.cat||'transfo';
 let tr=null;
 const trCode=()=>Array.from({length:4},()=>LETTRES[Math.random()*LETTRES.length|0]).join('');
-function trQuitte(){if(!tr)return;clearInterval(tr.tic);const c=tr.canal;tr=null;if(c&&sb)sb.removeChannel(c)}
+function trQuitte(){if(!tr)return;clearInterval(tr.tic);clearTimeout(tr.tbot);const c=tr.canal,bot=tr.bot;tr=null;if(c&&!bot&&sb)sb.removeChannel(c)}
 function trone(){trQuitte();montre('trone',`<h1>Le Trône</h1><p class="sous">Un joueur défend avec une seule transformation. Les autres essaient de le faire tomber.</p>
    <div class="bloc tr-entree"><label>Ton pseudo<input name="nom" maxlength="20" value="${esc(R.nom||'')}" placeholder="${esc(monNom())}"></label>
-   <div class="lance"><button class="or" data-a="tr-creer">＋ Ouvrir un salon</button><input name="trcode" maxlength="4" placeholder="CODE" aria-label="Code du salon"><button data-a="tr-rejoindre">Rejoindre</button></div></div>
+   <div class="lance"><button class="or" data-a="tr-creer">＋ Ouvrir un salon</button><input name="trcode" maxlength="4" placeholder="CODE" aria-label="Code du salon"><button data-a="tr-rejoindre">Rejoindre</button></div><div class="lance"><button data-a="tr-bot">🤖 Tester seul contre un bot</button></div></div>
+   <h2>Les catégories</h2><p class="sous">${Object.values(TR_CATS).map(c=>c[0]+' '+c[1]).join(' · ')}</p>
    <h2>Les règles</h2><ul class="tr-regles">
-   <li><b>Le défenseur</b> choisit 1 transformation parmi 3 et la garde jusqu'à la fin. Il a ${TR_VIES} vies.</li>
-   <li><b>Les attaquants</b> reçoivent 3 nouvelles transformations à chaque manche, en choisissent une en secret, puis la révèlent chacun leur tour. Ils ont ${TR_VIES_ATT} vies.</li>
+   <li><b>Le défenseur</b> choisit 1 carte parmi 3 et la garde jusqu'à la fin. Il a ${TR_VIES} vies.</li>
+   <li><b>Les attaquants</b> reçoivent 3 nouvelles cartes à chaque manche, en choisissent une en secret, puis la révèlent chacun leur tour. Ils ont ${TR_VIES_ATT} vies.</li>
    <li><b>Le juge</b> écoute les deux et tranche. À 2 joueurs, vous votez tous les deux : en cas de désaccord, le sort décide.</li>
    <li><b>Un joker</b> par partie : l'attaquant change ses 3 cartes, le défenseur annule une défaite.</li>
-   <li>De 2 à 8 joueurs, ${TRANSFOS.length} transformations, aucune ne sort deux fois.</li></ul>`)}
+   <li>De 2 à 8 joueurs. Aucune carte ne sort deux fois.</li></ul>`)}
 
 /* le salon : l'hôte tient la partie, les autres lui envoient leurs actions */
+function trSeul(){trQuitte();charge();const moi=R.id;
+  tr={code:'TEST',moi,hote:true,bot:true,joueurs:{[moi]:{nom:monNom(),hote:true},bot:{nom:'🤖 Bot',hote:false}},etat:null,h:{phase:'lobby',k:0,opts:{cat:'transfo',def:'',juge:'',couronne:false},info:''},vu:'',limite:0,parti:false,canal:{send(){}}};
+  tr.tic=setInterval(()=>{const h=tr?.h;if(!h)return;if((h.phase==='defense'||h.phase==='choix')&&Date.now()>h.limite)trTempsFini();trChrono()},400);
+  montre('tsalon','',true);trDiffuse()}
+/* le bot joue au hasard ; au vote, il suit le tien : c'est toi qui décides pendant le test */
+function trBot(){const s=tr,h=s?.h;if(!h||!s.bot)return;const hasard=n=>Math.random()*n|0,main=h.mains?.bot;
+  if(h.phase==='defense'&&h.def==='bot')trAgit('bot','choix',hasard(main.length),h.k);
+  else if(h.phase==='choix'&&h.vies.bot>0&&h.choix.bot===undefined)trAgit('bot','choix',hasard(main.length),h.k);
+  else if(h.phase==='duel'&&h.votes[s.moi]!==undefined&&h.votes.bot===undefined)trAgit('bot','juge',h.votes[s.moi],h.k)}
 async function trEntre(code,hote){trQuitte();montre('tsalon','<p class="sous">Connexion…</p>',true);
-  try{const c=await client(),moi=R.id+Math.random().toString(36).slice(2,6);
-    const s=tr={code,moi,hote,joueurs:{},etat:null,h:hote?{phase:'lobby',k:0,opts:{def:'',juge:'',couronne:false},info:''}:null,vu:'',limite:0,parti:false};
+  try{charge();const c=await client(),moi=R.id+Math.random().toString(36).slice(2,6);
+    const s=tr={code,moi,hote,joueurs:{},etat:null,h:hote?{phase:'lobby',k:0,opts:{cat:'transfo',def:'',juge:'',couronne:false},info:''}:null,vu:'',limite:0,parti:false};
     s.canal=c.channel('light-trone-'+code,{config:{broadcast:{self:false},presence:{key:moi}}});
     s.canal.on('presence',{event:'sync'},()=>{if(tr!==s)return;const e=s.canal.presenceState();s.joueurs={};for(const id in e)s.joueurs[id]={nom:String(e[id][0].nom||'Joueur').slice(0,20),hote:!!e[id][0].hote};
         if(s.hote){trDeparts();trDiffuse()}else if(s.etat&&!Object.values(s.joueurs).some(j=>j.hote)){s.parti=true;trVue()}else trVue()})
@@ -8506,28 +8597,28 @@ async function trEntre(code,hote){trQuitte();montre('tsalon','<p class="sous">Co
 
 /* ce qui arrive du réseau est vérifié avant d'être affiché */
 function trPropre(p){if(!p||!['lobby','defense','choix','duel','verdict','fin'].includes(p.phase))return null;
-  const id=v=>String(v||'').slice(0,30),carte=v=>Number.isInteger(v)&&v>=0&&v<TRANSFOS.length?v:null,ids=v=>[].concat(v||[]).slice(0,12).map(id);
+  const cat=Object.hasOwn(TR_CATS,p.opts?.cat)?p.opts.cat:'transfo',n=trPaquet(cat).length,id=v=>String(v||'').slice(0,30),carte=v=>Number.isInteger(v)&&v>=0&&v<n?v:null,ids=v=>[].concat(v||[]).slice(0,12).map(id);
   const obj=(o,f)=>Object.fromEntries(Object.entries(o||{}).slice(0,12).map(([k,v])=>[id(k),f(v)]));
   return{phase:p.phase,k:+p.k||0,manche:+p.manche||0,def:id(p.def),juge:id(p.juge),atk:ids(p.atk),vies:obj(p.vies,v=>Math.max(0,+v||0)),defVies:Math.max(0,+p.defVies||0),joker:obj(p.joker,v=>!!v),
     defCarte:carte(p.defCarte),mains:obj(p.mains,v=>[].concat(v||[]).slice(0,3).map(carte).filter(x=>x!==null)),ont:ids(p.ont),cur:id(p.cur),carte:carte(p.carte),votes:ids(p.votes),
     verdict:p.verdict?{att:!!p.verdict.att,annule:!!p.verdict.annule,tirage:!!p.verdict.tirage}:null,fin:p.fin?{camp:p.fin.camp==='att'?'att':'def',tueur:id(p.fin.tueur)}:null,
-    opts:{def:id(p.opts?.def),juge:id(p.opts?.juge),couronne:!!p.opts?.couronne},noms:obj(p.noms,v=>String(v).slice(0,20)),info:String(p.info||'').slice(0,90),reste:Math.max(0,Math.min(TR_TEMPS,+p.reste||0))}}
+    opts:{cat,def:id(p.opts?.def),juge:id(p.opts?.juge),couronne:!!p.opts?.couronne},noms:obj(p.noms,v=>String(v).slice(0,20)),info:String(p.info||'').slice(0,90),reste:Math.max(0,Math.min(TR_TEMPS_SON,+p.reste||0))}}
 function trDiffuse(){const s=tr,h=s?.h;if(!h)return;
   const noms={...(h.noms||{})};for(const[id,j]of Object.entries(s.joueurs))noms[id]=j.nom;h.noms=noms;
   const cur=h.phase==='duel'||h.phase==='verdict'?h.ordre[h.i]:'';
   s.etat={phase:h.phase,k:h.k,manche:h.manche||0,def:h.def||'',juge:h.juge||'',atk:h.atk||[],vies:h.vies||{},defVies:h.defVies||0,joker:h.joker||{},defCarte:h.defCarte??null,
     mains:h.phase==='defense'||h.phase==='choix'?h.mains:{},ont:Object.keys(h.choix||{}),cur,carte:cur?h.choix[cur]:null,votes:Object.keys(h.votes||{}),verdict:h.verdict||null,fin:h.fin||null,
     opts:h.opts,noms,info:h.info||'',reste:h.limite?Math.max(0,h.limite-Date.now()):0};
-  s.limite=h.limite||0;s.canal.send({type:'broadcast',event:'etat',payload:s.etat});trVue()}
+  s.limite=h.limite||0;s.canal.send({type:'broadcast',event:'etat',payload:s.etat});trVue();if(s.bot){clearTimeout(s.tbot);s.tbot=setTimeout(trBot,1200)}}
 
 /* --- les règles, chez l'hôte --- */
-const trPioche=(h,n)=>Array.from({length:n},()=>{if(!h.pioche.length){const pris=new Set([h.defCarte]);h.pioche=melange([...TRANSFOS.keys()].filter(i=>!pris.has(i)))}return h.pioche.pop()});
-const trPhase=(h,phase,temps=true)=>{h.phase=phase;h.k++;h.limite=temps?Date.now()+TR_TEMPS:0};
+const trPioche=(h,n)=>Array.from({length:n},()=>{if(!h.pioche.length){const pris=new Set([h.defCarte]);h.pioche=melange([...trPaquet(h.opts.cat).keys()].filter(i=>!pris.has(i)))}return h.pioche.pop()});
+const trPhase=(h,phase,temps=true)=>{h.phase=phase;h.k++;h.limite=temps?Date.now()+(h.opts.cat==='musique'?TR_TEMPS_SON:TR_TEMPS):0};
 function trLancer(){const s=tr,h=s.h,ids=Object.keys(s.joueurs);if(ids.length<2||ids.length>8)return message('Il faut entre 2 et 8 joueurs.');
   const o=h.opts,hoteId=s.moi;
   let juge=ids.length>2?(ids.includes(o.juge)?o.juge:hoteId):'';
   const libres=ids.filter(i=>i!==juge),def=libres.includes(o.def)?o.def:melange(libres)[0],atk=libres.filter(i=>i!==def);
-  Object.assign(h,{def,juge,atk,vies:Object.fromEntries(atk.map(i=>[i,TR_VIES_ATT])),defVies:TR_VIES,joker:{},manche:0,choix:{},votes:{},verdict:null,fin:null,info:'',ordre:[],i:0,defCarte:null,pioche:melange([...TRANSFOS.keys()])});
+  Object.assign(h,{def,juge,atk,vies:Object.fromEntries(atk.map(i=>[i,TR_VIES_ATT])),defVies:TR_VIES,joker:{},manche:0,choix:{},votes:{},verdict:null,fin:null,info:'',ordre:[],i:0,defCarte:null,pioche:melange([...trPaquet(o.cat).keys()])});
   h.mains={[def]:trPioche(h,3)};trPhase(h,'defense');trDiffuse()}
 const trVivants=h=>h.atk.filter(i=>h.vies[i]>0);
 function trManche(h){h.manche++;h.choix={};h.votes={};h.verdict=null;h.mains=Object.fromEntries(trVivants(h).map(i=>[i,trPioche(h,3)]));trPhase(h,'choix')}
@@ -8562,48 +8653,53 @@ function trDeparts(){const s=tr,h=s.h;if(h.phase==='lobby'||h.phase==='fin')retu
 function trEnvoie(a,v){const s=tr;if(!s?.etat)return;const k=s.etat.k;if(s.hote)trAgit(s.moi,a,v,k);else s.canal.send({type:'broadcast',event:'act',payload:{pid:s.moi,a,v,k}})}
 
 /* --- ce qu'on voit --- */
-const trCarte=(i,plus='',etiquette='')=>{const t=TRANSFOS[i];if(!t)return'';return`<figure class="tr-carte ${plus}" style="--c:${esc(t[2])}"><img src="${esc(t[3])}" alt=""><figcaption>${etiquette?`<em>${etiquette}</em>`:''}<b>${esc(t[0])}</b><small>${esc(t[1])}</small></figcaption></figure>`};
+const trCarte=(i,plus='',etiquette='')=>{const t=trPaquet(trCat())[i];if(!t)return'';const deux=t[4]?' deux':'';return`<figure class="tr-carte ${plus}${deux}" style="--c:${esc(t[2])}"><img src="${esc(t[3])}" alt="">${t[4]?`<img src="${esc(t[4])}" alt="">`:''}<figcaption>${etiquette?`<em>${etiquette}</em>`:''}<b>${esc(t[0])}</b><small>${esc(t[1])}</small></figcaption></figure>`};
+/* en musique, un bouton d'écoute sous la carte */
+const trSon=i=>{const t=i===null?null:trPaquet(trCat())[i];return t?.[5]?`<button class="tr-son" data-a="son" data-v="${esc(t[5])}">▶ Écouter</button>`:''};
+const trBloc=(i,plus,etiquette)=>`<div class="tr-bloc">${trCarte(i,plus,etiquette)}${trSon(i)}</div>`;
+const trMain=main=>`<div class="tr-main">${main.map((c,i)=>`<div class="tr-choix"><button data-a="tr" data-v="choix:${i}">${trCarte(c)}</button>${trSon(c)}</div>`).join('')}</div>`;
 const trDos=t=>`<figure class="tr-carte dos"><span>?</span><figcaption><b>${t}</b></figcaption></figure>`;
 const trCoeurs=(n,max)=>`<span class="tr-vies" aria-label="${n} vies">${'❤️'.repeat(Math.min(n,max))}${'🖤'.repeat(Math.max(0,max-n))}</span>`;
 function trVue(){const s=tr;if(!s||ecran!=='tsalon')return;const e=s.etat,moi=s.moi;
   const nom=i=>esc(s.joueurs[i]?.nom||e?.noms?.[i]||'?'),ids=Object.keys(s.joueurs);
-  const haut=`<div class="jtete"><button data-a="tr-quitter">✕ Quitter</button><div><b>Le Trône${e&&e.manche&&e.phase!=='lobby'?' · manche '+e.manche:''}</b><small>Code <strong>${esc(s.code)}</strong> · ${nb(ids.length,'joueur')}</small></div><span><button data-a="tr-inviter">🔗 Inviter</button></span></div>`;
+  const haut=`<div class="jtete"><button data-a="tr-quitter">✕ Quitter</button><div><b>Le Trône${e&&e.manche&&e.phase!=='lobby'?' · manche '+e.manche:''}</b><small>${s.bot?'Test contre un bot':`Code <strong>${esc(s.code)}</strong> · ${nb(ids.length,'joueur')}`} · ${TR_CATS[trCat()][0]} ${TR_CATS[trCat()][1]}</small></div><span>${s.bot?'':'<button data-a="tr-inviter">🔗 Inviter</button>'}</span></div>`;
   let h='';
   if(s.parti)h='<h2>L\'hôte a quitté le salon.</h2>';
   else if(!e)h='<p class="sous">Recherche du salon…</p>';
   else if(e.phase==='lobby'){const o=e.opts,choix=(n,val,lib)=>`<select name="${n}">${[['',lib],...ids.map(i=>[i,s.joueurs[i].nom])].map(([v,t])=>`<option value="${esc(v)}" ${val===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
     h=`${e.info?`<p class="verdict">${esc(e.info)}</p>`:''}<h2>En attente des joueurs</h2><div class="joueurs">${ids.map(i=>`<span>${s.joueurs[i].hote?'👑 ':''}${nom(i)}</span>`).join('')}</div>
-      ${s.hote?`<div class="bloc tr-options"><label>Qui défend ?${choix('trdef',o.def,'Au hasard')}</label>
+      ${s.hote?`<div class="bloc tr-options"><label>Catégorie<select name="trcat">${Object.entries(TR_CATS).map(([v,c])=>`<option value="${v}" ${o.cat===v?'selected':''}>${c[0]} ${c[1]}</option>`).join('')}</select></label><label>Qui défend ?${choix('trdef',o.def,'Au hasard')}</label>
         ${ids.length>2?`<label>Qui juge ?${choix('trjuge',o.juge,'Moi (l\'hôte)')}</label>`:'<p class="petit">À 2, vous votez tous les deux.</p>'}
         <label class="tr-case"><input type="checkbox" name="trcouronne" ${o.couronne?'checked':''}> Couronne : celui qui fait tomber le défenseur prend sa place à la partie suivante</label></div>
-        <div class="lance"><button class="or" data-a="tr-lancer" ${ids.length<2?'disabled':''}>▶ Lancer la partie</button></div>`:'<p class="sous">L\'hôte va lancer la partie.</p>'}`}
+        <div class="lance"><button class="or" data-a="tr-lancer" ${ids.length<2?'disabled':''}>▶ Lancer la partie</button></div>`:`<p class="sous">Catégorie : ${TR_CATS[o.cat][1]}. L'hôte va lancer la partie.</p>`}`}
   else{const jeDef=moi===e.def,jeJuge=moi===e.juge,jAtk=e.atk.includes(moi),vivant=jAtk&&e.vies[moi]>0;
     const role=jeDef?'Tu défends':jeJuge?'Tu juges':vivant?'Tu attaques':jAtk?'Tu es éliminé':'Tu regardes';
     const tableau=`<div class="tr-joueurs"><div class="def ${jeDef?'moi':''}"><i>🛡️</i><b>${nom(e.def)}</b>${trCoeurs(e.defVies,TR_VIES)}${e.joker[e.def]?'':'<small>joker</small>'}</div>
       ${e.atk.map(i=>`<div class="${e.vies[i]>0?'':'mort'} ${i===moi?'moi':''} ${e.cur===i?'actif':''}"><i>⚔️</i><b>${nom(i)}</b>${trCoeurs(e.vies[i]||0,TR_VIES_ATT)}${e.joker[i]?'':'<small>joker</small>'}${e.phase==='choix'&&e.ont.includes(i)?'<small class="pret">prêt</small>':''}</div>`).join('')}
       ${e.juge?`<div class="juge ${jeJuge?'moi':''}"><i>⚖️</i><b>${nom(e.juge)}</b></div>`:''}</div>`;
     const chrono=t=>`<p class="tr-temps"><span>${t}</span> <b class="tr-chrono"></b></p>`;
-    const garde=e.defCarte!==null?`<div class="tr-garde">${trCarte(e.defCarte,'','🛡️ Défense')}</div>`:'';
+    const garde=e.defCarte!==null?`<div class="tr-garde">${trBloc(e.defCarte,'','🛡️ Défense')}</div>`:'';
+    const un=TR_CATS[trCat()][2],ta=un==='personnage'?'ton':'ta';
     let corps='';
-    if(e.phase==='defense')corps=jeDef?`${chrono('Choisis la transformation que tu garderas toute la partie')}<div class="tr-main">${(e.mains[moi]||[]).map((c,i)=>`<button data-a="tr" data-v="choix:${i}">${trCarte(c)}</button>`).join('')}</div>`
+    if(e.phase==='defense')corps=jeDef?`${chrono('Choisis la carte que tu garderas toute la partie')}${trMain(e.mains[moi]||[])}`
       :`${chrono(nom(e.def)+' choisit sa défense…')}<div class="tr-main">${trDos('En cours')}</div>`;
     else if(e.phase==='choix'){const fait=e.ont.includes(moi),main=e.mains[moi]||[];
-      corps=vivant&&!fait?`${chrono('Choisis ta transformation en secret')}<div class="tr-duo">${garde}<div class="tr-main">${main.map((c,i)=>`<button data-a="tr" data-v="choix:${i}">${trCarte(c)}</button>`).join('')}</div></div>
+      corps=vivant&&!fait?`${chrono(`Choisis ${un==='combat'?'ton':ta} ${un} en secret`)}<div class="tr-duo">${garde}${trMain(main)}</div>
           ${e.joker[moi]?'':'<div class="actions"><button data-a="tr" data-v="relance:0">🔁 Joker : 3 nouvelles cartes</button></div>'}`
         :`${chrono(fait?'Choix enregistré, on attend les autres…':'Les attaquants choisissent…')}<div class="tr-main">${garde}</div>`}
     else if(e.phase==='duel'||e.phase==='verdict'){const v=e.verdict,peut=e.juge?jeJuge:jeDef||jAtk,vote=e.votes.includes(moi);
       const titre=!v?'':v.annule?`🃏 ${nom(e.def)} annule sa défaite avec son joker`:v.att?`⚔️ ${nom(e.cur)} l'emporte : ${nom(e.def)} perd une vie`:`🛡️ ${nom(e.def)} tient bon : ${nom(e.cur)} perd une vie`;
       corps=`${e.phase==='duel'?chrono(`${nom(e.cur)} attaque : à chacun de défendre son choix`):`<p class="verdict">${v.tirage?'Désaccord : le sort a décidé. ':''}${titre}</p>`}
-        <div class="tr-arene">${trCarte(e.defCarte,v&&!v.annule?(v.att?'perd':'gagne'):'','🛡️ '+nom(e.def))}<i class="vs">VS</i>${trCarte(e.carte,v&&!v.annule?(v.att?'gagne':'perd'):'','⚔️ '+nom(e.cur))}</div>`;
+        <div class="tr-arene">${trBloc(e.defCarte,v&&!v.annule?(v.att?'perd':'gagne'):'','🛡️ '+nom(e.def))}<i class="vs">VS</i>${trBloc(e.carte,v&&!v.annule?(v.att?'gagne':'perd'):'','⚔️ '+nom(e.cur))}</div>`;
       if(e.phase==='duel')corps+=peut&&!(!e.juge&&vote)?`<div class="actions"><button class="tr-bleu" data-a="tr" data-v="juge:0">🛡️ La défense tient</button><button class="tr-rouge" data-a="tr" data-v="juge:1">⚔️ L'attaque l'emporte</button></div>`:`<p class="sous">${vote?'Vote enregistré, on attend l\'autre joueur…':'Le juge écoute…'}</p>`;
       else corps+=`<div class="actions">${jeDef&&v.att&&!v.annule&&!e.joker[moi]?'<button data-a="tr" data-v="annule:0">🃏 Joker : annuler cette défaite</button>':''}${jeJuge||s.hote?'<button class="or" data-a="tr" data-v="suite:0">➡️ Continuer</button>':''}</div>${jeJuge||s.hote?'':'<p class="sous">En attente de la suite…</p>'}`}
-    else{const f=e.fin;corps=`<h1>${f.camp==='att'?'Le Trône est tombé !':'Le Trône tient bon !'}</h1><p class="sous">${f.camp==='att'?nom(f.tueur)+' a fait tomber '+nom(e.def):nom(e.def)+' a éliminé tous les attaquants'}</p><div class="tr-main">${trCarte(e.defCarte,f.camp==='def'?'gagne':'perd','🛡️ '+nom(e.def))}</div>
+    else{const f=e.fin;corps=`<h1>${f.camp==='att'?'Le Trône est tombé !':'Le Trône tient bon !'}</h1><p class="sous">${f.camp==='att'?nom(f.tueur)+' a fait tomber '+nom(e.def):nom(e.def)+' a éliminé tous les attaquants'}</p><div class="tr-main">${trBloc(e.defCarte,f.camp==='def'?'gagne':'perd','🛡️ '+nom(e.def))}</div>
       ${s.hote?'<div class="actions"><button class="or" data-a="tr-retour">↻ Rejouer</button></div>':'<p class="sous">L\'hôte peut relancer une partie.</p>'}`}
     h=`<p class="tr-role">${role}</p>${tableau}${corps}`}
-  const tout=haut+h;if(tout!==s.vu){const y=dlg.scrollTop;s.vu=tout;montre('tsalon',tout,true);dlg.scrollTop=y}trChrono()}
+  const tout=haut+h;if(tout!==s.vu){const y=dlg.scrollTop,phase=e?e.k:0;s.vu=tout;gardeSon=phase===s.phaseVue;s.phaseVue=phase;montre('tsalon',tout,true);gardeSon=false;marqueSon();dlg.scrollTop=y}trChrono()}
 function trChrono(){const b=$('.tr-chrono');if(!b||!tr)return;const r=Math.ceil(Math.max(0,tr.limite-Date.now())/1000);b.textContent=r?r+' s':'⏱';b.classList.toggle('fin',r<=5)}
-dlg.addEventListener('change',e=>{const n=e.target.name,h=tr?.h;if(!h||!/^tr(def|juge|couronne)$/.test(n))return;
-  if(n==='trdef')h.opts.def=e.target.value;else if(n==='trjuge')h.opts.juge=e.target.value;else h.opts.couronne=e.target.checked;trDiffuse()});
+dlg.addEventListener('change',e=>{const n=e.target.name,h=tr?.h;if(!h||!/^tr(cat|def|juge|couronne)$/.test(n))return;
+  if(n==='trcat')h.opts.cat=e.target.value;else if(n==='trdef')h.opts.def=e.target.value;else if(n==='trjuge')h.opts.juge=e.target.value;else h.opts.couronne=e.target.checked;trDiffuse()});
 dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='trcode')trRejoindre()},true);
 function trRejoindre(){const c=$('[name=trcode]').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))trEntre(c);else message('Le code fait 4 lettres.')}
 
@@ -8636,7 +8732,7 @@ const CLIC={
   'av-image':()=>image(G.titre,G.cases.map((c,i)=>[String(i+1),G.items[c]])),
   roi:v=>choisitRoi(+v),garde:v=>{(v==='oui'?G.oui:G.non).push(G.p);G.p++;garde()},
   solo,smode:v=>{modeSalon=v;jeux()},
-  'tr-creer':()=>trEntre(trCode(),true),'tr-rejoindre':trRejoindre,'tr-lancer':trLancer,'tr-quitter':()=>trone(),
+  'tr-creer':()=>trEntre(trCode(),true),'tr-bot':trSeul,'tr-rejoindre':trRejoindre,'tr-lancer':trLancer,'tr-quitter':()=>trone(),
   'tr-inviter':()=>copie(lien({trone:tr.code}),'Lien d\'invitation copié.'),'tr-retour':()=>{const h=tr.h;trPhase(h,'lobby',false);h.info='';trDiffuse()},
   tr:v=>{const[a,x]=v.split(':');trEnvoie(a,+x)},
   heberger:async()=>{await ouvreQuiz(Q);entre(Array.from({length:4},()=>LETTRES[Math.random()*LETTRES.length|0]).join(''),Q)},
@@ -8736,14 +8832,17 @@ html[data-amb] #tn .pion{width:70px;padding:2px;border-radius:10px;display:flex;
 #tn .tr-temps{display:flex;justify-content:center;align-items:center;gap:12px;margin:10px 0}#tn .tr-chrono{min-width:64px;padding:.15em .6em;border-radius:20px;background:#ffc83d;color:#1c1400}#tn .tr-chrono.fin{background:#e5384f;color:#fff}
 #tn .tr-carte{position:relative;display:flex;flex-direction:column;width:min(270px,100%);height:min(52vh,420px);margin:0;padding:0;border-radius:18px;overflow:hidden;border:3px solid var(--c,#ffc83d);background:#1b1922;box-shadow:0 10px 30px #0008;flex:none}
 #tn figure.tr-carte img{width:100%;height:100%;object-fit:cover;object-position:center 20%;border-radius:0}#tn .tr-carte figcaption{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;gap:2px;padding:46px 10px 10px;background:linear-gradient(transparent,#000e 55%);text-align:center}#tn .tr-carte b{font:400 15px/1.35 "Dela Gothic One","Arial Black",sans-serif}#tn .tr-carte small{color:#cfc9da;font-size:12px}#tn .tr-carte em{align-self:center;font-style:normal;font-size:12px;background:#000c;border-radius:20px;padding:.15em .8em}
-#tn .tr-carte.dos{align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,#2a1b66 0 14px,#33227a 14px 28px)}#tn .tr-carte.dos span{font:400 70px "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}
+#tn .tr-carte.deux{flex-direction:row;gap:2px}.tr-carte.deux img{width:50%;min-width:0;flex:1}
+.tr-choix{display:flex;flex-direction:column;align-items:center;gap:8px;flex:0 1 270px;min-width:0}.tr-choix>button:first-child{display:block;width:100%;padding:0;border:0;background:none;border-radius:18px;transition:transform .15s}.tr-choix>button:first-child:hover,html[data-amb] #tn .tr-choix>button:first-child:focus-visible{transform:translateY(-6px);outline:3px solid #ffc83d}.tr-choix .tr-carte{width:100%;height:min(48vh,420px)}
+.tr-bloc{display:flex;flex-direction:column;align-items:center;gap:8px;min-width:0}.tr-bloc .tr-carte{width:270px;max-width:100%}
+.tr-carte.dos{align-items:center;justify-content:center;background:repeating-linear-gradient(45deg,#2a1b66 0 14px,#33227a 14px 28px)}#tn .tr-carte.dos span{font:400 70px "Dela Gothic One","Arial Black",sans-serif;color:#ffc83d}
 #tn .tr-carte.gagne{box-shadow:0 0 0 4px #3ddc84,0 0 40px #3ddc8488}#tn .tr-carte.perd{filter:grayscale(1) brightness(.55)}
 #tn .tr-main{display:flex;justify-content:center;gap:14px;margin:8px 0}#tn .tr-main>button .tr-carte{width:100%;height:min(48vh,420px)}html[data-amb] #tn .tr-main>button{display:block;flex:0 1 270px;min-width:0;padding:0;border:0;background:none;border-radius:18px;transition:transform .15s}html[data-amb] #tn .tr-main>button:hover,html[data-amb] #tn .tr-main>button:focus-visible{transform:translateY(-6px);outline:3px solid #ffc83d}
 #tn .tr-duo{display:flex;justify-content:center;align-items:center;gap:30px}#tn .tr-duo .tr-garde .tr-carte{width:170px;height:260px;opacity:.9}#tn .tr-duo .tr-main{flex:1;max-width:840px}
 @media (max-width:1000px){#tn .tr-duo{flex-direction:column;gap:12px}#tn .tr-duo .tr-garde{order:2}#tn .tr-duo .tr-main{flex:none;width:100%}}
 #tn .tr-arene{display:flex;justify-content:center;align-items:center;gap:20px}
 html[data-amb] #tn button.tr-bleu{background:#2f6bea;min-height:52px;font-size:17px}html[data-amb] #tn button.tr-rouge{background:#e5384f;min-height:52px;font-size:17px}
-@media (max-width:640px){#tn .tr-main{gap:8px}#tn .tr-main>button .tr-carte{height:34vh}#tn .tr-carte{height:34vh}#tn .tr-carte b{font-size:11px}#tn .tr-arene{gap:6px}#tn .tr-arene .tr-carte{width:44%}#tn .tr-duo .tr-garde .tr-carte{width:130px;height:190px}}
+@media (max-width:640px){#tn .tr-main{gap:8px}#tn .tr-main>button .tr-carte{height:34vh}#tn .tr-carte{height:34vh}#tn .tr-carte b{font-size:11px}#tn .tr-arene{gap:6px}#tn .tr-arene .tr-carte{width:44%}#tn .tr-duo .tr-garde .tr-carte{width:130px;height:190px}.tr-choix .tr-carte{height:34vh}.tr-arene .tr-bloc{width:44%}.tr-arene .tr-bloc .tr-carte{width:100%}.tr-son{font-size:12px;padding:.4em .7em}}
 @media (max-width:760px){#tn .av{grid-template-columns:1fr}#tn header{height:160px}html[data-amb] #tn .ligne{grid-template-columns:1fr}}
 /* Tournament ouvert : la page du dessous ne défile plus et ne transparaît pas */
 html.tn-ouvert{overflow:hidden!important}
