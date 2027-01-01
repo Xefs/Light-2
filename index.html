@@ -8235,7 +8235,7 @@ const carte=(x,attr,c='')=>`<div class="duel ${c}">${media(x)}<b class="nom">${e
 const chips=(nom,liste,val)=>`<div class="puces">${liste.map(([v,t])=>`<button data-a="${nom}" data-v="${esc(v)}" class="${String(v)===String(val)?'on':''}">${t}</button>`).join('')}</div>`;
 
 /* --- Explorer --- */
-let F={tri:'recents',cat:'',type:'',taille:'',q:'',jeu:'bracket'};
+let F={tri:'recents',cat:'',type:'',taille:'',q:''};
 const JEUX={bracket:['🏆','Tournoi','Deux par deux, le gagnant passe, le dernier debout est ton préféré.'],tier:['📊','Tier list','Range tout de S à D, puis télécharge l\'image.'],
   aveugle:['🙈','Classement à l\'aveugle','Ils arrivent un par un : place-les sans connaître la suite.'],roi:['👑','Roi de la colline','Le choisi reste et affronte le suivant.'],garde:['💘','Garde ou passe','Un par un : tu le gardes ou tu passes.']};
 const parties=q=>(PARTIES[q.id]?.[0]||0),semaine=q=>(PARTIES[q.id]?.[1]||0);
@@ -8246,7 +8246,6 @@ function explorer(){const cats=[...new Set(tous().map(q=>q.cat))];
   const encours=Object.entries(R.cours).map(([id,g])=>[trouve(id),g]).filter(x=>x[0]);
   montre('explorer',`<h1>Tournament</h1><p class="sous">Tournois, tier lists et classements : choisis un quiz, puis ta façon de jouer.</p>
    <input type="search" name="q" value="${esc(F.q)}" placeholder="Rechercher un quiz…" aria-label="Rechercher un quiz">
-   <div class="modes">${Object.entries(JEUX).map(([k,[i,n,d]])=>`<button data-a="jeu" data-v="${k}" class="${F.jeu===k?'on':''}" title="${esc(d)}"><i>${i}</i><b>${n}</b></button>`).join('')}</div>
    <div class="filtres">${chips('tri',[['recents','🕒 Récents'],['tendance','📈 Tendances'],['joues','🏆 Les plus joués']],F.tri)}${chips('type',[['','Tous les types'],['image','Image'],['son','Son'],['video','Vidéo'],['texte','Texte']],F.type)}${chips('taille',[['','Toute taille'],['p','8 à 32'],['m','33 à 100'],['g','Plus de 100']],F.taille)}</div>
    <div class="filtres">${chips('cat',[['','Toutes les catégories'],['fav','❤️ Favoris'],...cats.map(c=>[c,esc(c)])],F.cat)}</div>
    ${encours.length?`<h2>Parties en cours</h2><div class="encours">${encours.map(([q,g])=>`<div><b>${esc(q.titre)}</b><small>choix ${g.m.length+1} / ${g.total}</small><button data-a="reprendre" data-v="${esc(q.id)}">▶ Reprendre</button><button data-a="jeter" data-v="${esc(q.id)}" title="Abandonner">✕</button></div>`).join('')}</div>`:''}
@@ -8617,7 +8616,7 @@ async function solo(k){const q=melange(QUIZ.filter(q=>q.cat!=='Tu préfères'))[
 
 const CLIC={
   page:v=>va(v),retour,profil:()=>dispatchEvent(new Event('da-profil')),
-  jeu:v=>{F.jeu=v;explorer()},tri:v=>{F.tri=v;explorer()},type:v=>{F.type=v;explorer()},taille:v=>{F.taille=v;explorer()},cat:v=>{F.cat=v;explorer()},
+  tri:v=>{F.tri=v;explorer()},type:v=>{F.type=v;explorer()},taille:v=>{F.taille=v;explorer()},cat:v=>{F.cat=v;explorer()},
   fiche:v=>fiche(v),
   fav:(v,b)=>{R.fav=R.fav.includes(v)?R.fav.filter(x=>x!==v):[...R.fav,v];sauve();const on=R.fav.includes(v);b.textContent=b.classList.contains('coeur')?(on?'❤️':'🤍'):(on?'❤️ Aimé':'🤍 J\'aime')},
   reprendre:v=>reprend(v),jeter:v=>{delete R.cours[v];sauve();ROUTES[ecran]?.()},
