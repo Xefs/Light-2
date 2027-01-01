@@ -8563,7 +8563,7 @@ const trCode=()=>Array.from({length:4},()=>LETTRES[Math.random()*LETTRES.length|
 function trQuitte(){if(!tr)return;clearInterval(tr.tic);clearTimeout(tr.tbot);const c=tr.canal,bot=tr.bot;tr=null;if(c&&!bot&&sb)sb.removeChannel(c)}
 function trone(){trQuitte();montre('trone',`<h1>Le Trône</h1><p class="sous">Un joueur défend avec une seule transformation. Les autres essaient de le faire tomber.</p>
    <div class="bloc tr-entree"><label>Ton pseudo<input name="nom" maxlength="20" value="${esc(R.nom||'')}" placeholder="${esc(monNom())}"></label>
-   <div class="lance"><button class="or" data-a="tr-creer">＋ Ouvrir un salon</button><input name="trcode" maxlength="4" placeholder="CODE" aria-label="Code du salon"><button data-a="tr-rejoindre">Rejoindre</button></div><div class="lance"><button data-a="tr-bot">🤖 Tester seul contre un bot</button></div></div>
+   <div class="lance"><button class="or" data-a="tr-creer">＋ Ouvrir un salon</button><input name="trcode" maxlength="4" placeholder="CODE" aria-label="Code du salon"><button data-a="tr-rejoindre">Rejoindre</button></div><div class="lance"><button data-a="tr-bot">🤖 Tester seul contre des bots</button></div></div>
    <h2>Les catégories</h2><p class="sous">${Object.values(TR_CATS).map(c=>c[0]+' '+c[1]).join(' · ')}</p>
    <h2>Les règles</h2><ul class="tr-regles">
    <li><b>Le défenseur</b> choisit 1 carte parmi 3 et la garde jusqu'à la fin. Il a ${TR_VIES} vies.</li>
@@ -8574,14 +8574,19 @@ function trone(){trQuitte();montre('trone',`<h1>Le Trône</h1><p class="sous">Un
 
 /* le salon : l'hôte tient la partie, les autres lui envoient leurs actions */
 function trSeul(){trQuitte();charge();const moi=R.id;
-  tr={code:'TEST',moi,hote:true,bot:true,joueurs:{[moi]:{nom:monNom(),hote:true},bot:{nom:'🤖 Bot',hote:false}},etat:null,h:{phase:'lobby',k:0,opts:{cat:'transfo',def:'',juge:'',couronne:false},info:''},vu:'',limite:0,parti:false,canal:{send(){}}};
+  tr={code:'TEST',moi,hote:true,bot:true,joueurs:{[moi]:{nom:monNom(),hote:true}},etat:null,h:{phase:'lobby',k:0,opts:{cat:'transfo',def:'',juge:'bot1',couronne:false},info:''},vu:'',limite:0,parti:false,canal:{send(){}}};
   tr.tic=setInterval(()=>{const h=tr?.h;if(!h)return;if((h.phase==='defense'||h.phase==='choix')&&Date.now()>h.limite)trTempsFini();trChrono()},400);
-  montre('tsalon','',true);trDiffuse()}
-/* le bot joue au hasard ; au vote, il suit le tien : c'est toi qui décides pendant le test */
-function trBot(){const s=tr,h=s?.h;if(!h||!s.bot)return;const hasard=n=>Math.random()*n|0,main=h.mains?.bot;
-  if(h.phase==='defense'&&h.def==='bot')trAgit('bot','choix',hasard(main.length),h.k);
-  else if(h.phase==='choix'&&h.vies.bot>0&&h.choix.bot===undefined)trAgit('bot','choix',hasard(main.length),h.k);
-  else if(h.phase==='duel'&&h.votes[s.moi]!==undefined&&h.votes.bot===undefined)trAgit('bot','juge',h.votes[s.moi],h.k)}
+  montre('tsalon','',true);trBots(1)}
+const trEstBot=i=>/^bot[1-5]$/.test(i);
+function trBots(n){const s=tr,o=s.h.opts;for(const i in s.joueurs)if(trEstBot(i))delete s.joueurs[i];
+  for(let k=1;k<=n;k++)s.joueurs['bot'+k]={nom:n>1?'🤖 Bot '+k:'🤖 Bot',hote:false};
+  if(o.juge&&!s.joueurs[o.juge])o.juge='bot1';if(o.def&&!s.joueurs[o.def])o.def='';s.h.noms={};trDiffuse()}
+/* les bots jouent au hasard, un à la fois ; à 2, le bot suit ton vote, sinon c'est le juge qui tranche */
+function trBot(){const s=tr,h=s?.h;if(!h||!s.bot)return;const hasard=n=>Math.random()*n|0;
+  if(h.phase==='defense'&&trEstBot(h.def))trAgit(h.def,'choix',hasard(h.mains[h.def].length),h.k);
+  else if(h.phase==='choix'){const i=trVivants(h).find(i=>trEstBot(i)&&h.choix[i]===undefined);if(i)trAgit(i,'choix',hasard(h.mains[i].length),h.k)}
+  else if(h.phase==='duel'){if(trEstBot(h.juge))trAgit(h.juge,'juge',hasard(2),h.k);
+    else if(!h.juge){const i=[h.def,h.atk[0]].find(trEstBot);if(i&&h.votes[s.moi]!==undefined&&h.votes[i]===undefined)trAgit(i,'juge',h.votes[s.moi],h.k)}}}
 async function trEntre(code,hote){trQuitte();montre('tsalon','<p class="sous">Connexion…</p>',true);
   try{charge();const c=await client(),moi=R.id+Math.random().toString(36).slice(2,6);
     const s=tr={code,moi,hote,joueurs:{},etat:null,h:hote?{phase:'lobby',k:0,opts:{cat:'transfo',def:'',juge:'',couronne:false},info:''}:null,vu:'',limite:0,parti:false};
@@ -8609,7 +8614,7 @@ function trDiffuse(){const s=tr,h=s?.h;if(!h)return;
   s.etat={phase:h.phase,k:h.k,manche:h.manche||0,def:h.def||'',juge:h.juge||'',atk:h.atk||[],vies:h.vies||{},defVies:h.defVies||0,joker:h.joker||{},defCarte:h.defCarte??null,
     mains:h.phase==='defense'||h.phase==='choix'?h.mains:{},ont:Object.keys(h.choix||{}),cur,carte:cur?h.choix[cur]:null,votes:Object.keys(h.votes||{}),verdict:h.verdict||null,fin:h.fin||null,
     opts:h.opts,noms,info:h.info||'',reste:h.limite?Math.max(0,h.limite-Date.now()):0};
-  s.limite=h.limite||0;s.canal.send({type:'broadcast',event:'etat',payload:s.etat});trVue();if(s.bot){clearTimeout(s.tbot);s.tbot=setTimeout(trBot,1200)}}
+  s.limite=h.limite||0;s.canal.send({type:'broadcast',event:'etat',payload:s.etat});trVue();if(s.bot){clearTimeout(s.tbot);s.tbot=setTimeout(trBot,h.phase==='duel'&&trEstBot(h.juge)?6000:900)}}
 
 /* --- les règles, chez l'hôte --- */
 const trPioche=(h,n)=>Array.from({length:n},()=>{if(!h.pioche.length){const pris=new Set([h.defCarte]);h.pioche=melange([...trPaquet(h.opts.cat).keys()].filter(i=>!pris.has(i)))}return h.pioche.pop()});
@@ -8617,6 +8622,7 @@ const trPhase=(h,phase,temps=true)=>{h.phase=phase;h.k++;h.limite=temps?Date.now
 function trLancer(){const s=tr,h=s.h,ids=Object.keys(s.joueurs);if(ids.length<2||ids.length>8)return message('Il faut entre 2 et 8 joueurs.');
   const o=h.opts,hoteId=s.moi;
   let juge=ids.length>2?(ids.includes(o.juge)?o.juge:hoteId):'';
+  if(s.bot&&trEstBot(juge)&&juge===o.def)juge=ids.find(i=>trEstBot(i)&&i!==o.def)||hoteId;
   const libres=ids.filter(i=>i!==juge),def=libres.includes(o.def)?o.def:melange(libres)[0],atk=libres.filter(i=>i!==def);
   Object.assign(h,{def,juge,atk,vies:Object.fromEntries(atk.map(i=>[i,TR_VIES_ATT])),defVies:TR_VIES,joker:{},manche:0,choix:{},votes:{},verdict:null,fin:null,info:'',ordre:[],i:0,defCarte:null,pioche:melange([...trPaquet(o.cat).keys()])});
   h.mains={[def]:trPioche(h,3)};trPhase(h,'defense');trDiffuse()}
@@ -8668,7 +8674,7 @@ function trVue(){const s=tr;if(!s||ecran!=='tsalon')return;const e=s.etat,moi=s.
   else if(!e)h='<p class="sous">Recherche du salon…</p>';
   else if(e.phase==='lobby'){const o=e.opts,choix=(n,val,lib)=>`<select name="${n}">${[['',lib],...ids.map(i=>[i,s.joueurs[i].nom])].map(([v,t])=>`<option value="${esc(v)}" ${val===v?'selected':''}>${esc(t)}</option>`).join('')}</select>`;
     h=`${e.info?`<p class="verdict">${esc(e.info)}</p>`:''}<h2>En attente des joueurs</h2><div class="joueurs">${ids.map(i=>`<span>${s.joueurs[i].hote?'👑 ':''}${nom(i)}</span>`).join('')}</div>
-      ${s.hote?`<div class="bloc tr-options"><label>Catégorie<select name="trcat">${Object.entries(TR_CATS).map(([v,c])=>`<option value="${v}" ${o.cat===v?'selected':''}>${c[0]} ${c[1]}</option>`).join('')}</select></label><label>Qui défend ?${choix('trdef',o.def,'Au hasard')}</label>
+      ${s.hote?`<div class="bloc tr-options">${s.bot?`<label>Nombre de bots<select name="trbots">${[1,2,3,4,5].map(n=>`<option value="${n}" ${ids.length-1===n?'selected':''}>${n} bot${n>1?'s':''}</option>`).join('')}</select></label>`:''}<label>Catégorie<select name="trcat">${Object.entries(TR_CATS).map(([v,c])=>`<option value="${v}" ${o.cat===v?'selected':''}>${c[0]} ${c[1]}</option>`).join('')}</select></label><label>Qui défend ?${choix('trdef',o.def,'Au hasard')}</label>
         ${ids.length>2?`<label>Qui juge ?${choix('trjuge',o.juge,'Moi (l\'hôte)')}</label>`:'<p class="petit">À 2, vous votez tous les deux.</p>'}
         <label class="tr-case"><input type="checkbox" name="trcouronne" ${o.couronne?'checked':''}> Couronne : celui qui fait tomber le défenseur prend sa place à la partie suivante</label></div>
         <div class="lance"><button class="or" data-a="tr-lancer" ${ids.length<2?'disabled':''}>▶ Lancer la partie</button></div>`:`<p class="sous">Catégorie : ${TR_CATS[o.cat][1]}. L'hôte va lancer la partie.</p>`}`}
@@ -8698,7 +8704,8 @@ function trVue(){const s=tr;if(!s||ecran!=='tsalon')return;const e=s.etat,moi=s.
     h=`<p class="tr-role">${role}</p>${tableau}${corps}`}
   const tout=haut+h;if(tout!==s.vu){const y=dlg.scrollTop,phase=e?e.k:0;s.vu=tout;gardeSon=phase===s.phaseVue;s.phaseVue=phase;montre('tsalon',tout,true);gardeSon=false;marqueSon();dlg.scrollTop=y}trChrono()}
 function trChrono(){const b=$('.tr-chrono');if(!b||!tr)return;const r=Math.ceil(Math.max(0,tr.limite-Date.now())/1000);b.textContent=r?r+' s':'⏱';b.classList.toggle('fin',r<=5)}
-dlg.addEventListener('change',e=>{const n=e.target.name,h=tr?.h;if(!h||!/^tr(cat|def|juge|couronne)$/.test(n))return;
+dlg.addEventListener('change',e=>{const n=e.target.name,h=tr?.h;if(!h||!/^tr(bots|cat|def|juge|couronne)$/.test(n))return;
+  if(n==='trbots')return trBots(Math.max(1,Math.min(5,+e.target.value||1)));
   if(n==='trcat')h.opts.cat=e.target.value;else if(n==='trdef')h.opts.def=e.target.value;else if(n==='trjuge')h.opts.juge=e.target.value;else h.opts.couronne=e.target.checked;trDiffuse()});
 dlg.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.name==='trcode')trRejoindre()},true);
 function trRejoindre(){const c=$('[name=trcode]').value.trim().toUpperCase();if(/^[A-Z]{4}$/.test(c))trEntre(c);else message('Le code fait 4 lettres.')}
